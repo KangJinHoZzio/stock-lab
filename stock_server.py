@@ -87,6 +87,19 @@ def daily_closes(rows, live_date, price, change):
     return out[::-1]
 
 
+def traded_value(code, date):
+    """지난 거래일의 정규장 거래대금(1분봉 가격 x 거래량의 합, 근사치). 받지 못하면 None."""
+    ymd = date.replace("-", "")
+    try:
+        bars = fetch(
+            f"https://api.stock.naver.com/chart/domestic/item/{code}/minute"
+            f"?startDateTime={ymd}0900&endDateTime={ymd}1530", 43200)  # 지난 날은 바뀌지 않는다
+        return sum(num(b["currentPrice"]) * num(b["accumulatedTradingVolume"]) for b in bars
+                   if "0900" <= b["localDateTime"][8:12] <= "1530") or None
+    except Exception:  # 거래대금이 없어도 시세는 보여준다
+        return None
+
+
 def stock(code):
     live = fetch(f"https://polling.finance.naver.com/api/realtime/domestic/stock/{code}", 5)["datas"][0]
     price = num(live["closePriceRaw"])
@@ -118,6 +131,8 @@ def stock(code):
         {"date": d, "close": c, "change": c - p, "rate": round((c - p) / p * 100, 2)}
         for (_, p), (d, c) in zip(closes, closes[1:])
     ][-DAYS:]
+    for d in days:
+        d["value"] = sum(m[1] * m[5] for m in minutes) if d["date"] == date else traded_value(code, d["date"])
     return {
         "code": code, "name": CODES[code], "price": price, "change": change,
         "rate": rate, "prevClose": price - change,

@@ -56,6 +56,16 @@ dt{color:var(--ink2)}dd{font-size:15px;font-weight:500}
 .low.five{border-right:1px solid var(--rule)}
 #five{height:176px;margin-top:6px}
 .scroll{overflow-x:auto}
+.six{grid-column:1/-1}.six p{color:var(--ink2);font-size:13px}
+#ret{height:300px;margin-top:6px;touch-action:pan-y}
+#valT{margin-top:14px}
+#vals{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 24px;margin-top:8px}
+#vals h3{margin:0;font-size:14px;font-weight:500}#vals .on h3{font-weight:600}
+#vals i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+#vals .bars{height:130px}#vals svg text{font-size:12px;fill:var(--ink)}#vals svg text.x{fill:var(--ink2)}
+#ret text.n{font:14px var(--text);fill:var(--ink)}#ret text.on{font-weight:600}
+@media(max-width:1350px){#vals{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#vals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 table{border-collapse:collapse;width:100%;white-space:nowrap;margin-top:4px}
 th,td{padding:5px 0 5px 20px;text-align:right;font-weight:500}
 th{color:var(--ink2);font-size:13px}
@@ -97,6 +107,8 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </main>
 <section class="low five"><h2 id="fiveT">최근 5거래일 종가</h2><div id="five" class="plot" tabindex="0" role="img"></div></section>
 <section class="low"><h2>종목별 정규장 종가(원)</h2><div class="scroll"><table id="table"></table></div></section>
+<section class="low six"><h2>종목별 최근 5거래일 등락률</h2><p id="retN"></p><div id="ret" class="plot" tabindex="0" role="img"></div>
+<h2 id="valT">일별 거래대금(근사치)</h2><p id="valN"></p><div id="vals"></div></section>
 <footer>네이버 증권 시세입니다. 종가는 KRX 정규장(15:30) 기준이라 시간외와 NXT 가격은 빠집니다. 투자 조언이 아닙니다.</footer>
 </div>
 <aside id="panel" aria-label="시황 영상" hidden>
@@ -221,7 +233,50 @@ function paint(){
   hr.append(el('th','','종목'),...dates.map((d,i)=>el('th','',md(d)+(open&&i===dates.length-1?' 현재가':''))));h.append(hr);
   for(const a of all){const tr=el('tr',a.code===sel?'on':'');tr.append(el('th','',a.name));
     for(const d of dates){const x=a.days.find(y=>y.date===d),td=el('td','num',x?fmt(x.close):'-');if(x)td.append(el('span',cls(x.change),pct(x.rate)));tr.append(td)}b.append(tr)}
-  $('#table').replaceChildren(h,b)}
+  $('#table').replaceChildren(h,b);compare(all,dates,open)}
+
+// 종목 비교: 첫날 종가를 0%로 맞춘 등락률 선과, 종목마다 눈금이 다른 거래대금 막대
+const HUE={'005930':'#9887ef','000660':'#e76624','035420':'#00a888','033780':'#d28e05','402340':'#e24d8b','017670':'#0aac23'};
+const won=v=>v>=1e12?(v/1e12).toFixed(1)+'조':Math.round(v/1e8).toLocaleString('ko-KR')+'억',pct1=r=>(r>0?'+':'')+r.toFixed(1)+'%';
+let day5=null;
+function compare(all,dates,open){
+  const N=dates.length,at=all.map(a=>a.tradedAt).sort().at(-1).slice(11,16),i5=Math.min(day5??N-1,N-1);
+  const L=all.map(a=>{const f=a.days.find(d=>d.date===dates[0]);return{a,p:f?a.days.map(d=>({x:dates.indexOf(d.date),y:(d.close/f.close-1)*100})):[]}}).filter(l=>l.p.length);
+  $('#retN').textContent=`${md(dates[0])} 종가를 0%로 맞춤, 오른쪽 숫자는 ${md(dates[i5])} ${open&&i5===N-1?at+' 현재가':'종가'} 기준`;
+  const box=$('#ret'),W=box.clientWidth,H=box.clientHeight,l=48,r=150,t=10,m=26;box.replaceChildren();
+  if(L.length&&W){
+    const v=L.flatMap(q=>q.p.map(z=>z.y)).concat(0),pad=Math.max(.5,(Math.max(...v)-Math.min(...v))*.08),lo=Math.min(...v)-pad,hi=Math.max(...v)+pad;
+    const X=x=>l+x/Math.max(1,N-1)*(W-l-r),Y=y=>t+(hi-y)/(hi-lo)*(H-t-m),s=sv(box,'svg',{'aria-hidden':'true'});
+    for(const k of ticks(lo,hi,6)){sv(s,'line',{x1:l,x2:W-r,y1:Y(k),y2:Y(k),stroke:Math.abs(k)<1e-9?'var(--ink2)':'var(--rule)'});
+      sv(s,'text',{x:l-8,y:Y(k)+4,'text-anchor':'end'},(k>1e-9?'+':'')+ +k.toFixed(1)+'%')}
+    if(day5!=null)sv(s,'line',{x1:X(i5),x2:X(i5),y1:t,y2:H-m,stroke:'var(--now)'});
+    dates.forEach((d,i)=>sv(s,'text',{x:X(i),y:H-6,'text-anchor':'middle'},md(d)));
+    for(const q of [...L].sort((a,b)=>(a.a.code===sel)-(b.a.code===sel))){const on=q.a.code===sel,c=HUE[q.a.code]||'var(--ink2)';
+      sv(s,'path',{d:path(q.p,X,Y),fill:'none',stroke:c,'stroke-width':on?4:2,'stroke-linejoin':'round'});
+      for(const z of q.p)sv(s,'circle',{cx:X(z.x),cy:Y(z.y),r:on?5:4,fill:c,stroke:'var(--base)','stroke-width':2})}
+    // 끝 이름표가 겹치지 않게 20px 간격으로 벌린다
+    const tag=L.map(q=>({q,y:Y(q.p.at(-1).y)})).sort((a,b)=>a.y-b.y);
+    tag.forEach((g,i)=>{if(i)g.y=Math.max(g.y,tag[i-1].y+20)});
+    for(let i=tag.length-1,max=H-m;i>=0;i--){tag[i].y=Math.min(tag[i].y,max);max=tag[i].y-20}
+    for(const{q,y}of tag){const z=q.p.find(k=>k.x===i5);
+      sv(s,'circle',{cx:W-r+16,cy:y,r:5,fill:HUE[q.a.code]||'var(--ink2)'});
+      sv(s,'text',{x:W-r+27,y:y+5,class:'n'+(q.a.code===sel?' on':'')},`${q.a.name} ${z?pct1(z.y):'-'}`)}
+    const go=i=>{if(i!==day5){day5=i;compare(all,dates,open)}};
+    box.onpointermove=e=>go(Math.max(0,Math.min(N-1,Math.round((e.clientX-box.getBoundingClientRect().left-l)/(W-l-r)*(N-1)))));
+    box.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(Math.max(0,Math.min(N-1,(day5??N-1)+d)))}};
+    box.onpointerleave=box.onblur=()=>go(null)}
+  box.setAttribute('aria-label',`${md(dates[0])} 대비 ${md(dates.at(-1))} 등락률: `+L.map(q=>`${q.a.name} ${pct1(q.p.at(-1).y)}`).join(', '));
+  const has=all.some(a=>a.days.some(d=>d.value));
+  $('#valN').textContent=has?`막대 높이는 종목마다 기준이 다르므로 종목 간 비교는 숫자로 보세요${open?`. 흐린 막대는 ${at}까지의 장중 값`:''}`:'거래대금 데이터가 없습니다. stock_server.py를 다시 시작하면 표시됩니다.';
+  $('#vals').hidden=!has;if(!has)return;
+  $('#vals').replaceChildren(...all.map(a=>{const c=el('div',a.code===sel?'on':''),h=el('h3','',a.name),k=el('i'),b=el('div','bars');k.style.background=HUE[a.code]||'var(--ink2)';h.prepend(k);
+    b.setAttribute('role','img');b.setAttribute('aria-label',a.name+' 거래대금: '+a.days.map(d=>`${md(d.date)} ${d.value?won(d.value):'없음'}`).join(', '));c.append(h,b);return c}));
+  all.forEach((a,n)=>{const b=$('#vals').children[n].lastChild,W=b.clientWidth,H=b.clientHeight,g=W/N,top=Math.max(...a.days.map(d=>d.value||0),1),s=sv(b,'svg',{'aria-hidden':'true'});
+    sv(s,'line',{x1:0,x2:W,y1:H-22,y2:H-22,stroke:'var(--rule)'});
+    for(const d of a.days){const i=dates.indexOf(d.date),x=g*(i+.5),w=g*.55,h=(d.value||0)/top*(H-46),y=H-22-h,q=Math.min(4,h);
+      sv(s,'text',{x,y:H-6,'text-anchor':'middle',class:'x'},md(d.date));
+      if(d.value)sv(s,'path',{d:`M${x-w/2},${H-22}V${y+q}q0,${-q} ${q},${-q}H${x+w/2-q}q${q},0 ${q},${q}V${H-22}Z`,fill:HUE[a.code]||'var(--ink2)','fill-opacity':open&&i===N-1?.5:1});
+      if(!d.value||g>=40||d.value===top||i===N-1)sv(s,'text',{x,y:y-6,'text-anchor':'middle'},d.value?won(d.value):'-')}})}
 
 async function poll(){
   const st=$('#status');
