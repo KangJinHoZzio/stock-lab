@@ -50,6 +50,7 @@ cd ../race-video && npm install
 
 - `market-video/`: 시황 요약(약 39초, Remotion)
 - `race-video/`: 거래대금 레이스(15초, HyperFrames)
+- `intro-video/`: 서비스 소개(15초, 세로, HyperFrames). 완성본은 `docs/video/intro.mp4`, 보는 화면은 `docs/intro.html`입니다. 12월 23일 데이터로 고정되어 있어 위 명령으로 갱신되지 않습니다
 
 ## 데이터
 

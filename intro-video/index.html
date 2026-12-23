@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<title>주요 종목 시세 소개</title>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/stocks.js"></script>
+<style>
+@font-face{font-family:"Plex KR";font-weight:500;src:url("assets/fonts/IBMPlexSansKR-Medium.ttf")}
+@font-face{font-family:"Plex KR";font-weight:600;src:url("assets/fonts/IBMPlexSansKR-SemiBold.ttf")}
+@font-face{font-family:"Plex KR";font-weight:700;src:url("assets/fonts/IBMPlexSansKR-Bold.ttf")}
+@font-face{font-family:"Plex Cond";font-weight:600;src:url("assets/fonts/IBMPlexSansCondensed-SemiBold.ttf")}
+:root{--base:#0f1c1f;--raised:#1b3035;--rule:#294047;--ink:#e8f0ee;--ink2:#93a9aa;--up:#ff6b61;--down:#62a8ff;--now:#f3c14b}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--base)}
+#root{position:relative;width:100%;height:100%;overflow:hidden;background:var(--base);color:var(--ink);font-family:"Plex KR";font-weight:500}
+.scene,.fill{position:absolute;inset:0}
+.num{font-family:"Plex Cond","Plex KR";font-weight:600;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+svg{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
+
+/* 자막 */
+.cap{position:absolute;left:120px;top:314px;width:800px;z-index:20}
+.line{display:block;font-size:88px;line-height:1.22;font-weight:700;letter-spacing:-.035em;white-space:nowrap}
+.line em{font-style:normal;color:var(--now)}
+#note{position:absolute;left:120px;top:1204px;font-size:28px;line-height:36px;color:var(--ink2);white-space:nowrap;z-index:15}
+
+/* 1. 흩어진 창 */
+.win{position:absolute;background:var(--raised);border:3px solid #3b5861;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(4,10,12,.6)}
+.win header{height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #3b5861;font-size:30px;font-weight:600}
+.win header i{display:block;width:22px;height:22px;border-radius:50%;background:#3b5861}
+#w1{left:132px;top:590px;width:500px;height:300px}
+#w2{left:440px;top:700px;width:540px;height:330px}
+#w3{left:150px;top:860px;width:560px;height:320px}
+#w1 .q{padding:26px 28px}#w1 .q b{display:block;font-size:34px;font-weight:600}#w1 .q .num{font-size:92px;line-height:1.15}
+.bar{display:block;height:22px;border-radius:4px;background:#5d777b}
+.bar.s{height:14px;background:#3f5a60;margin-top:14px}
+#w3 .n{padding:22px 28px 0}
+
+/* 2. 종목 목록 */
+.row{position:absolute;left:72px;width:936px;height:104px;border-bottom:2px solid var(--rule)}
+.row .bg{position:absolute;inset:0;background:var(--raised);border-left:8px solid var(--now);opacity:0}
+.row strong{position:absolute;left:48px;top:14px;font-size:40px;line-height:46px;font-weight:600}
+.row small{position:absolute;left:48px;top:62px;font-size:28px;line-height:30px;color:var(--ink2)}
+.row .p{position:absolute;right:308px;top:8px;font-size:52px;line-height:54px}
+.row .d{position:absolute;right:308px;top:62px;font-size:30px;line-height:32px;white-space:nowrap}
+.spark{position:absolute;left:660px;top:12px;width:260px;height:80px}
+.spark svg{width:260px;height:80px}
+
+/* 4. 패널 */
+.tabs{position:absolute;left:120px;top:566px;display:flex;gap:16px}
+.tab{position:relative;width:230px;height:68px;border:3px solid var(--rule);border-radius:8px;font-size:32px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.tab .on{position:absolute;inset:-3px;border-radius:8px;border:3px solid var(--now);opacity:0}
+.panel{position:absolute;left:72px;top:660px;width:936px;height:524px;background:var(--raised);border:3px solid #3b5861;border-radius:14px;overflow:hidden}
+.panel h3{position:absolute;left:45px;top:24px;font-size:36px;line-height:44px;font-weight:600}
+.art{position:absolute;left:45px;width:846px;height:98px;border-top:2px solid #3b5861;padding-top:24px}
+#market .k{position:absolute;left:45px;top:26px;font-size:30px;line-height:38px;color:var(--now);font-weight:600}
+#market .h{position:absolute;left:45px;top:66px;font-size:64px;line-height:80px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.mrow{position:absolute;left:45px;width:846px;height:54px;border-top:2px solid #3b5861;font-size:32px;line-height:52px;font-weight:600}
+.mrow .r{position:absolute;left:300px;width:150px;text-align:right}
+.mrow svg{left:500px;top:4px;width:346px;height:46px}
+#play{position:absolute;left:0;bottom:0;width:100%;height:8px;background:var(--now);transform-origin:left}
+
+/* 5. 마무리 */
+#name{position:absolute;left:120px;top:392px;font-size:132px;line-height:1.16;font-weight:700;letter-spacing:-.045em}
+#name span{display:inline-block;white-space:nowrap}
+#go{position:absolute;left:120px;top:326px;font-size:46px;line-height:60px;font-weight:600;color:var(--now)}
+#url{position:absolute;left:120px;top:576px;height:76px;font-size:42px;line-height:70px;white-space:nowrap;border-bottom:5px solid var(--now)}
+.chip{position:absolute;width:312px;height:136px;border-top:2px solid var(--rule);padding-top:20px;font-size:38px;line-height:42px;font-weight:600}
+  .chip .num{display:block;font-size:40px;line-height:42px}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+
+  <!-- 하루 시세선: 9:00 → 15:30을 15초로 -->
+  <div id="day" class="scene clip" data-start="0" data-duration="15" data-track-index="0"><div class="fill"><svg id="day-svg" aria-hidden="true"></svg></div></div>
+
+  <!-- 1. 따로따로 -->
+  <div id="s1" class="scene clip" data-start="0" data-duration="2.9" data-track-index="1">
+    <div id="w1" class="win" data-layout-allow-overlap><header>시세<i></i></header><div class="q"><b>삼성전자</b><span class="num">180,800</span></div></div>
+    <div id="w2" class="win" data-layout-allow-overlap><header>차트<i></i></header><svg id="w2-svg" aria-hidden="true"></svg></div>
+    <div id="w3" class="win" data-layout-allow-overlap><header>뉴스<i></i></header>
+      <div class="n"><span class="bar" style="width:470px"></span><span class="bar s" style="width:190px"></span></div>
+      <div class="n"><span class="bar" style="width:400px"></span><span class="bar s" style="width:230px"></span></div>
+      <div class="n"><span class="bar" style="width:440px"></span><span class="bar s" style="width:170px"></span></div>
+    </div>
+  </div>
+
+  <!-- 2-3. 목록에서 차트로 -->
+  <div id="s2" class="scene clip" data-start="2.45" data-duration="6.25" data-track-index="2">
+    <div id="board" class="fill"><div id="rows"></div>
+      <div id="candle" class="fill"><svg id="chart-axis"></svg><div id="chart-wipe" class="fill"><svg id="chart-bars" aria-hidden="true"></svg></div><svg id="chart-now"></svg></div>
+    </div>
+  </div>
+
+  <!-- 4. 기사와 시황 영상 -->
+  <div id="s4" class="scene clip" data-start="8.4" data-duration="3.7" data-track-index="1">
+    <div id="s4-in" class="fill">
+      <div class="tabs"><div class="tab"><span class="on" id="on-news"></span>관련 기사</div><div class="tab"><span class="on" id="on-market"></span>시황 영상</div></div>
+      <div id="news" class="panel" data-layout-allow-overlap><h3>삼성전자 관련 기사</h3>
+        <div class="art" style="top:92px"><span class="bar" style="width:640px"></span><span class="bar s" style="width:220px"></span></div>
+        <div class="art" style="top:200px"><span class="bar" style="width:520px"></span><span class="bar s" style="width:260px"></span></div>
+        <div class="art" style="top:308px"><span class="bar" style="width:690px"></span><span class="bar s" style="width:200px"></span></div>
+        <div class="art" style="top:416px"><span class="bar" style="width:580px"></span><span class="bar s" style="width:240px"></span></div>
+      </div>
+      <div id="market" class="panel" data-layout-allow-overlap><div class="k">12월 23일 정규장 마감</div><div class="h">SK하이닉스만 하락</div><div id="mrows"></div><div id="play"></div></div>
+    </div>
+  </div>
+
+  <!-- 5. 마무리 -->
+  <div id="s5" class="scene clip" data-start="12" data-duration="3" data-track-index="1">
+    <div id="go">지금 확인해 보세요</div>
+    <div id="name"><span id="name-a">주요 종목</span> <span id="name-b">시세</span></div>
+    <div id="url" class="num">kangjinhozzio.github.io/stock-lab</div>
+    <div id="chips"></div>
+  </div>
+
+  <div id="note-clip" class="scene clip" data-start="0" data-duration="15" data-track-index="3"><div id="note">12월 23일 마감 기준 데모 데이터</div></div>
+
+  <!-- 한글 자막 -->
+  <div id="cap1" class="cap clip" data-start="0" data-duration="2.5" data-track-index="4"><span class="line">시세 따로, 뉴스 따로</span><span class="line"><em>보세요?</em></span></div>
+  <div id="cap2" class="cap clip" data-start="2.5" data-duration="3" data-track-index="4"><span class="line">주요 종목 6개를</span><span class="line"><em>한 화면에</em></span></div>
+  <div id="cap3" class="cap clip" data-start="5.5" data-duration="3" data-track-index="4"><span class="line">5분봉과 거래량까지</span><span class="line"><em>한눈에</em></span></div>
+  <div id="cap4" class="cap clip" data-start="8.5" data-duration="3.5" data-track-index="4"><span class="line">관련 기사도,</span><span class="line">시황 영상도 <em>바로</em></span></div>
+</div>
+
+<script>
+const S=window.STOCKS,sam=S[0],UP="#ff6b61",DN="#62a8ff",$=q=>document.querySelector(q);
+const fmt=n=>n.toLocaleString("en-US"),mins=t=>+t.slice(0,2)*60+ +t.slice(2,4),cls=n=>n>0?"up":"down",tri=n=>n>0?"▲":"▼",pct=r=>(r>0?"+":"")+r.toFixed(2)+"%";
+const NS="http://www.w3.org/2000/svg";
+function sv(p,t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e}
+function candles(s){const m=new Map();for(const[t,c,o,h,l,v]of s.minutes){const x=540+Math.floor((mins(t)-540)/5)*5,b=m.get(x);if(b){b.c=c;b.h=Math.max(b.h,h);b.l=Math.min(b.l,l);b.v+=v}else m.set(x,{x,o,h,l,c,v})}return[...m.values()]}
+const line=(s,x0,w,y0,h)=>{const v=s.minutes.map(m=>m[1]).concat(s.prevClose),lo=Math.min(...v),hi=Math.max(...v),X=t=>x0+(t-540)/390*w,Y=y=>y0+(hi-y)/(hi-lo)*h;return{d:s.minutes.map((m,i)=>(i?"L":"M")+X(mins(m[0])).toFixed(1)+","+Y(m[1]).toFixed(1)).join(""),ref:Y(s.prevClose),X,Y}};
+function spark(svg,s,w,h,sw){const l=line(s,2,w-4,4,h-8);sv(svg,"line",{x1:0,x2:w,y1:l.ref,y2:l.ref,stroke:"#93a9aa","stroke-width":1.5,"stroke-dasharray":"5 5"});sv(svg,"path",{d:l.d,fill:"none",stroke:s.change>0?UP:DN,"stroke-width":sw,"stroke-linejoin":"round"})}
+function bars(svg,cs,X,Y,w){for(const q of cs){const c=q.c>=q.o?UP:DN,a=Y(Math.max(q.o,q.c));sv(svg,"line",{x1:X(q.x),x2:X(q.x),y1:Y(q.h),y2:Y(q.l),stroke:c,"stroke-width":2});sv(svg,"rect",{x:X(q.x)-w/2,y:a,width:w,height:Math.max(2,Y(Math.min(q.o,q.c))-a),fill:c})}}
+
+// 하단 하루 시세선
+const dl=line(sam,0,1040,1390,330);
+sv($("#day-svg"),"line",{x1:0,x2:1080,y1:dl.ref,y2:dl.ref,stroke:"#294047","stroke-width":3,"stroke-dasharray":"12 10"});
+const dg=sv($("#day-svg"),"g",{id:"day-line"});
+sv(dg,"path",{d:dl.d+"L1040,1920L0,1920Z",fill:"#1b3035"});sv(dg,"path",{d:dl.d,fill:"none",stroke:"#54737a","stroke-width":5,"stroke-linejoin":"round"});
+const dot=sv($("#day-svg"),"circle",{id:"day-dot",cx:0,cy:0,r:13,transform:`translate(${dl.X(540)},${dl.Y(sam.minutes[0][1])})`,fill:"#f3c14b"});
+
+// 창 속 작은 차트
+const C=candles(sam),lo=178400,hi=186100;
+bars($("#w2-svg"),C.filter((_,i)=>i%2===0),x=>30+(x-540)/390*470,y=>86+(hi-y)/(hi-lo)*210,7);
+
+// 목록
+S.forEach((s,i)=>{const r=document.createElement("div");r.className="row";r.id="row"+i;r.style.top=(556+i*106)+"px";
+ r.innerHTML=`<div class="bg"></div><strong>${s.name}</strong><small class="num">${s.code}</small><div class="p num">${fmt(s.price)}</div><div class="d num ${cls(s.change)}">${tri(s.change)} ${fmt(Math.abs(s.change))} ${pct(s.rate)}</div><div class="spark"></div>`;
+ $("#rows").append(r);r.querySelector("strong").textContent=s.name;spark(sv(r.querySelector(".spark"),"svg",{"aria-hidden":"true"}),s,260,80,3.5)});
+
+// 5분봉
+const X=x=>84+(x-540)/390*776,Y=y=>690+(hi-y)/(hi-lo)*330,ax=$("#chart-axis"),VB=1140,VH=86,top_=Math.max(...C.map(q=>q.v));
+for(const t of[180000,182000,184000,186000]){sv(ax,"line",{x1:72,x2:872,y1:Y(t),y2:Y(t),stroke:"#294047","stroke-width":2});if(t!==180000)sv(ax,"text",{x:884,y:Y(t)+10,fill:"#93a9aa","font-size":28,class:"num"},fmt(t))}
+sv(ax,"line",{x1:72,x2:872,y1:VB,y2:VB,stroke:"#294047","stroke-width":2});
+sv(ax,"text",{x:884,y:VB-4,fill:"#93a9aa","font-size":28},"거래량");
+for(const h of[9,11,13,15])sv(ax,"text",{x:X(h*60)+(h===9?14:0),y:1176,fill:"#93a9aa","font-size":28,"text-anchor":"middle",class:"num"},h+":00");
+bars($("#chart-bars"),C,X,Y,7);
+for(const q of C){const h=Math.max(2,q.v/top_*VH);sv($("#chart-bars"),"rect",{x:X(q.x)-3.5,y:VB-h,width:7,height:h,fill:q.c>=q.o?UP:DN,opacity:.8})}
+const nw=$("#chart-now"),ny=Y(sam.price);
+sv(nw,"line",{x1:X(930),x2:876,y1:ny,y2:ny,stroke:"#f3c14b","stroke-width":3});sv(nw,"rect",{x:874,y:ny-22,width:134,height:44,fill:"#f3c14b"});sv(nw,"text",{x:884,y:ny+11,fill:"#0f1c1f","font-size":32,class:"num"},fmt(sam.price));
+
+// 시황 영상 패널
+S.forEach((s,i)=>{const r=document.createElement("div");r.className="mrow";r.style.top=(168+i*56)+"px";const n=document.createElement("span");n.textContent=s.name;const p=document.createElement("span");p.className="r num "+cls(s.change);p.textContent=pct(s.rate);r.append(n,p);$("#mrows").append(r);spark(sv(r,"svg",{"aria-hidden":"true"}),s,346,46,3)});
+// 마무리 종목
+S.forEach((s,i)=>{const c=document.createElement("div");c.className="chip";c.style.left=(120+i%2*336)+"px";c.style.top=(744+Math.floor(i/2)*144)+"px";const n=document.createElement("span");n.textContent=s.name;const p=document.createElement("span");p.className="num "+cls(s.change);p.textContent=tri(s.change)+" "+pct(s.rate);c.append(n,p);$("#chips").append(c)});
+
+const tl=gsap.timeline({paused:true});
+const HID="inset(0% 100% 0% 0%)",VIS="inset(0% 0% 0% 0%)";
+// 하루 시세선: 모든 상태가 시간의 함수
+tl.fromTo("#day-line",{clipPath:"inset(0px 1040px 0px 0px)"},{clipPath:"inset(0px 0px 0px 0px)",duration:14.6,ease:"none"},0);
+const M=sam.minutes,sec=m=>(mins(m[0])-540)/390*14.6;
+M.forEach((m,i)=>{if(i)tl.fromTo(dot,{x:dl.X(mins(M[i-1][0])),y:dl.Y(M[i-1][1])},{x:dl.X(mins(m[0])),y:dl.Y(m[1]),duration:sec(m)-sec(M[i-1]),ease:"none",immediateRender:i===1},sec(M[i-1]))});
+
+// 1
+const focus=(id,t,from,to)=>{["#w1","#w2","#w3"].forEach((w,k)=>{tl.set(w,{zIndex:w===id?5:k+1},t);tl.to(w,{filter:w===id?"brightness(1)":"brightness(0.5)",duration:.18,ease:"power2.out"},t)});tl.fromTo(id,from,{...to,duration:.45,ease:"expo.out"},t)};
+gsap.set(["#w2","#w3"],{filter:"brightness(0.5)"});gsap.set("#w1",{rotation:-5});gsap.set("#w2",{rotation:4});gsap.set("#w3",{rotation:-2});
+focus("#w1",0,{x:-40,scale:1.05},{x:0,scale:1.1});
+focus("#w2",.65,{x:0,scale:1},{x:-60,scale:1.1});
+focus("#w3",1.3,{y:0,scale:1},{y:-50,scale:1.1});
+tl.to(["#w1","#w2","#w3"],{x:i=>[158,-170,110][i],y:i=>[120,-5,-160][i],rotation:0,scale:.75,duration:.42,ease:"power3.in"},2.1);
+tl.to(["#w1","#w2","#w3"],{opacity:0,duration:.16,ease:"none"},2.42);
+// 2
+S.forEach((s,i)=>{tl.fromTo("#row"+i,{opacity:0,y:(2.5-i)*16},{opacity:1,y:0,duration:.55,ease:"expo.out"},2.5+Math.abs(2.5-i)*.05);
+ tl.fromTo(`#row${i} .spark`,{clipPath:HID},{clipPath:VIS,duration:1.1,ease:"power2.inOut"},2.8+i*.07)});
+tl.to("#row0 .bg",{opacity:1,duration:.2,ease:"power2.out"},4.8);
+tl.to("#row0 strong, #row0 small, #row0 .p, #row0 .d, #row0 .spark",{zIndex:1,duration:.01},4.8);
+// 3
+for(let i=1;i<6;i++)tl.to("#row"+i,{opacity:0,y:-40,duration:.26,ease:"power3.in"},5.25+(5-i)*.03);
+tl.fromTo("#candle",{opacity:0},{opacity:1,duration:.25,ease:"power2.out"},5.6);
+tl.fromTo("#chart-wipe",{clipPath:"inset(0px 1008px 0px 72px)"},{clipPath:"inset(0px 200px 0px 72px)",duration:1.7,ease:"power1.inOut"},5.7);
+tl.fromTo("#chart-now",{opacity:0,x:24},{opacity:1,x:0,duration:.35,ease:"power4.out"},7.3);
+tl.to("#board",{x:-220,opacity:0,duration:.28,ease:"power3.in"},8.32);
+// 4
+tl.fromTo("#s4-in",{opacity:0},{opacity:1,duration:.12,ease:"none"},8.5);
+tl.fromTo("#on-news",{opacity:0},{opacity:1,duration:.15},8.55);
+tl.fromTo("#news",{x:1010},{x:0,duration:.55,ease:"expo.out"},8.52);
+tl.fromTo("#news .bar",{clipPath:HID},{clipPath:VIS,duration:.4,stagger:.05,ease:"power3.out"},8.8);
+tl.to("#on-news",{opacity:0,duration:.15},10.15);tl.fromTo("#on-market",{opacity:0},{opacity:1,duration:.15},10.15);
+tl.fromTo("#market",{x:1010},{x:0,duration:.55,ease:"expo.out"},10.2);
+tl.to("#news",{x:-90,filter:"brightness(0.5)",duration:.5,ease:"power2.out"},10.2);
+tl.set("#news",{opacity:0},10.8);
+tl.fromTo(".mrow svg",{clipPath:HID},{clipPath:VIS,duration:.9,stagger:.05,ease:"power2.inOut"},10.4);
+tl.fromTo("#play",{scaleX:0},{scaleX:1,duration:1.6,ease:"none"},10.4);
+tl.to("#s4-in",{scale:.92,opacity:0,transformOrigin:"504px 900px",duration:.2,ease:"power3.in"},11.82);
+// 5
+tl.fromTo("#name-a",{clipPath:HID,x:-30},{clipPath:"inset(0% -10% 0% 0%)",x:0,duration:.5,ease:"expo.out"},12.02);
+tl.fromTo("#name-b",{clipPath:HID,x:-30},{clipPath:"inset(0% -10% 0% 0%)",x:0,duration:.5,ease:"expo.out"},12.12);
+tl.fromTo("#go",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.2},12.35);
+tl.fromTo("#url",{clipPath:HID},{clipPath:VIS,duration:.5,ease:"power4.out"},12.3);
+tl.fromTo(".chip",{opacity:0,y:36},{opacity:1,y:0,duration:.45,stagger:.05,ease:"power4.out"},12.2);
+// 자막
+[["#cap1",0,2.5],["#cap2",2.5,3],["#cap3",5.5,3],["#cap4",8.5,3.5]].forEach(([id,t,d],k)=>{const L=[...document.querySelectorAll(id+" .line")];
+ L.forEach((l,i)=>{if(k)tl.fromTo(l,{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.16,ease:"power2.out"},k===3&&i?10.2:t+.02+i*.12);
+ tl.to(l,{opacity:0,filter:"blur(8px)",duration:.14,ease:"power2.in"},t+d-.17)})});
+window.__timelines["main"]=tl;
+</script>
+</body>
+</html>
