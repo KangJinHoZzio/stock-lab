@@ -77,15 +77,22 @@ footer{grid-column:1/-1;border-top:1px solid var(--rule);padding:9px 20px;color:
 .btn{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 14px;border:1px solid var(--rule);border-radius:4px;font-weight:500}
 .btn:hover,.btn[aria-expanded=true]{background:var(--raised)}
 .btn:focus-visible,video:focus-visible{outline:2px solid var(--now);outline-offset:1px}
-#panel{position:fixed;z-index:1;top:0;right:0;bottom:0;width:380px;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;
+.side{position:fixed;z-index:1;top:0;right:0;bottom:0;width:380px;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;
 background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px rgba(0,0,0,.45)}
-#panel[hidden],#panel video[hidden]{display:none}
-#panel header{display:flex;align-items:center;justify-content:space-between}
-#panel h2{font-size:16px;font-weight:600;color:var(--ink)}
+.side[hidden],#panel video[hidden]{display:none}
+.side header{display:flex;align-items:center;justify-content:space-between}
+.side h2{font-size:16px;font-weight:600;color:var(--ink)}
 #vtabs{align-self:flex-start}
-#vnote{color:var(--ink2);font-size:13px}
+#vnote,#nnote{color:var(--ink2);font-size:13px}
+@media(prefers-reduced-motion:no-preference){#news{animation:slide .2s ease-out}}
+@keyframes slide{from{transform:translateX(100%)}}
+#nlist{flex:1;min-height:0;overflow-y:auto;margin:0 -16px -16px;border-top:1px solid var(--rule)}
+#nlist h3{margin:0;padding:16px 16px 6px;font-size:13px;font-weight:500;color:var(--ink2)}
+#nlist a{display:block;padding:11px 16px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:15px;overflow-wrap:anywhere}
+#nlist a:hover{background:#15272b}#nlist a:visited{color:var(--ink2)}#nlist a:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
+#nlist small{display:block;margin-top:3px;color:var(--ink2);font-size:13px}
 #panel video{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top}
-@media(max-width:600px){#panel{width:100%;border-left:0}#vopen{margin-left:auto}#status{order:1;width:100%;margin:0}}
+@media(max-width:600px){.side{width:100%;border-left:0}#vopen{margin-left:auto}#status{order:1;width:100%;margin:0}}
 svg{display:block;width:100%;height:100%}
 svg text{font:13px var(--num);font-variant-numeric:tabular-nums;fill:var(--ink2)}
 svg text.tag{font-weight:600;fill:var(--base)}
@@ -98,7 +105,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </head>
 <body>
 <div class="desk">
-<header class="bar"><h1>주요 종목 시세</h1><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button></header>
+<header class="bar"><h1>주요 종목 시세</h1><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button></header>
 <nav id="board" aria-label="종목 선택"></nav>
 <main id="main">
  <div class="head"><div><h2 id="name"></h2><div class="big num"><span id="price"></span><span id="delta"></span></div></div><dl id="stats"></dl></div>
@@ -111,11 +118,16 @@ svg text.tag{font-weight:600;fill:var(--base)}
 <h2 id="valT">일별 거래대금(근사치)</h2><p id="valN"></p><div id="vals"></div></section>
 <footer>네이버 증권 시세입니다. 종가는 KRX 정규장(15:30) 기준이라 시간외와 NXT 가격은 빠집니다. 투자 조언이 아닙니다.</footer>
 </div>
-<aside id="panel" aria-label="시황 영상" hidden>
+<aside id="panel" class="side" aria-label="시황 영상" hidden>
  <header><h2>시황 영상</h2><button id="vclose" class="btn" type="button">닫기</button></header>
  <div id="vtabs" class="modes" role="group" aria-label="영상 종류"></div>
  <p id="vnote"></p>
  <video id="video" controls playsinline preload="metadata" hidden></video>
+</aside>
+<aside id="news" class="side" aria-labelledby="newsT" hidden>
+ <header><h2 id="newsT">관련 기사</h2><button id="nclose" class="btn" type="button">닫기</button></header>
+ <p id="nnote" role="status"></p>
+ <div id="nlist"></div>
 </aside>
 <script>
 const POLL=7000,$=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ko-KR');
@@ -233,7 +245,8 @@ function paint(){
   hr.append(el('th','','종목'),...dates.map((d,i)=>el('th','',md(d)+(open&&i===dates.length-1?' 현재가':''))));h.append(hr);
   for(const a of all){const tr=el('tr',a.code===sel?'on':'');tr.append(el('th','',a.name));
     for(const d of dates){const x=a.days.find(y=>y.date===d),td=el('td','num',x?fmt(x.close):'-');if(x)td.append(el('span',cls(x.change),pct(x.rate)));tr.append(td)}b.append(tr)}
-  $('#table').replaceChildren(h,b);compare(all,dates,open)}
+  $('#table').replaceChildren(h,b);compare(all,dates,open);
+  if(!$('#news').hidden&&newsOf!==sel)loadNews()}
 
 // 종목 비교: 첫날 종가를 0%로 맞춘 등락률 선과, 종목마다 눈금이 다른 거래대금 막대
 const HUE={'005930':'#9887ef','000660':'#e76624','035420':'#00a888','033780':'#d28e05','402340':'#e24d8b','017670':'#0aac23'};
@@ -290,7 +303,7 @@ document.querySelectorAll('.modes [data-m]').forEach(b=>b.onclick=()=>{mode=b.da
 // 시황 영상: 패널을 열면 바로 재생하고, 닫으면 멈춘다
 let videos=[],vid='market';
 async function openVideo(){
-  const v=$('#video'),n=$('#vnote');$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
+  const v=$('#video'),n=$('#vnote');closeNews();$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
   try{
     const r=await fetch('/api/videos');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
   }catch(e){v.pause();v.hidden=true;n.textContent=`영상을 불러오지 못했습니다(${e.message}). stock_server.py가 실행 중인지 확인하세요.`}}
@@ -308,7 +321,27 @@ function showVideo(){
 function closeVideo(){if($('#panel').hidden)return;$('#video').pause();$('#panel').hidden=true;$('#vopen').setAttribute('aria-expanded',false);$('#vopen').focus()}
 $('#vopen').onclick=()=>$('#panel').hidden?openVideo():closeVideo();$('#vclose').onclick=closeVideo;
 $('#video').onerror=()=>{if($('#video').getAttribute('src'))$('#vnote').textContent='영상 파일을 재생하지 못했습니다. 다시 렌더링해 보세요.'};
-addEventListener('keydown',e=>{if(e.key==='Escape')closeVideo()});
+// 관련 기사: 열 때, 종목을 바꿀 때, 열려 있는 동안 5분마다 받는다. 실패하면 30초 뒤 다시 받는다
+let newsOf=null,newsTimer=0;
+async function loadNews(){
+  const c=newsOf=sel,s=data[c],n=$('#nnote'),L=$('#nlist');clearTimeout(newsTimer);if(!s){newsOf=null;return}
+  $('#newsT').textContent=s.name+' 관련 기사';let wait=300000;
+  if(L.dataset.code!==c){L.replaceChildren();L.scrollTop=0;n.textContent='기사를 불러오는 중'}
+  try{
+    const r=await fetch('/api/news/'+c);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();
+    if(c!==newsOf||$('#news').hidden)return; // 받는 사이에 종목을 바꿨거나 닫았다
+    const link=a=>{const e=el('a','',a.title);e.href=a.url;e.target='_blank';e.rel='noopener noreferrer';
+      e.append(el('small','',`${a.press}  ${md(a.at)} ${a.at.slice(11)}`));return e};
+    L.replaceChildren(...d.named.map(link));L.dataset.code=c;
+    if(d.other.length)L.append(el('h3','','제목에 종목명이 없는 기사'),...d.other.map(link));
+    const t=new Date();n.textContent=(d.named.length+d.other.length?'누르면 네이버 뉴스 원문이 새 탭으로 열립니다. ':'최근 기사가 없습니다. ')+hm(t.getHours()*60+t.getMinutes())+' 갱신';
+  }catch(e){if(c!==newsOf||$('#news').hidden)return;wait=30000;
+    n.textContent=`기사를 불러오지 못했습니다(${e.message}). 30초 뒤 다시 시도합니다. 계속되면 stock_server.py를 다시 시작하세요.`}
+  clearTimeout(newsTimer);newsTimer=setTimeout(loadNews,wait)}
+function closeNews(){if($('#news').hidden)return;clearTimeout(newsTimer);newsOf=null;$('#news').hidden=true;$('#nopen').setAttribute('aria-expanded',false);$('#nopen').focus()}
+$('#nopen').onclick=()=>{if(!$('#news').hidden)return closeNews();closeVideo();$('#news').hidden=false;$('#nopen').setAttribute('aria-expanded',true);$('#nclose').focus();loadNews()};
+$('#nclose').onclick=closeNews;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews()}});
 addEventListener('resize',()=>{hover=null;paint()});
 poll();
 </script>

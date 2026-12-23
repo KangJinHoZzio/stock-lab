@@ -38,6 +38,7 @@ def page(days):
         ("const POLL=7000,$=", "const $=", 1),
         ("갱신이 멈췄습니다(", "시세를 불러오지 못했습니다(", 1),
         ("stock_server.py가 실행 중인지 확인하세요.", "페이지를 새로고침해 보세요.", 2),
+        ('<button id="nopen" ', '<button id="nopen" style="display:none" ', 1),  # 데모에는 기사를 넣지 않는다
         ("<footer>네이버 증권 시세입니다.", "<footer>네이버 증권 시세를 파일로 저장한 데모입니다.", 1),
     ]:
         if html.count(old) != count:

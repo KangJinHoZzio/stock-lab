@@ -3,6 +3,7 @@
 과거 종가 주의: 네이버 일봉의 closePrice 는 시간외(~20:00) 마지막 가격이다.
 정규장(15:30) 종가는 '다음 거래일 가격 - 다음 거래일 전일대비'로 구한다.
 """
+import html
 import json
 import os
 import re
@@ -16,6 +17,10 @@ from pathlib import Path
 
 CODES = {"005930": "삼성전자", "000660": "SK하이닉스", "035420": "NAVER", "033780": "KT&G",
          "402340": "SK스퀘어", "017670": "SK텔레콤"}
+# 기사 제목에서 종목을 알아보는 이름
+ALIASES = {"005930": ["삼성전자"], "000660": ["하이닉스"], "035420": ["네이버", "NAVER"], "033780": ["KT&G"],
+           "402340": ["SK스퀘어"], "017670": ["SK텔레콤", "SKT"]}
+NEWS_MAX, NEWS_MIN = 10, 5
 DAYS = 5
 PAGE = Path(__file__).with_name("index.html")
 HERE = Path(__file__).resolve().parent
@@ -149,6 +154,29 @@ def safe_stock(code):
         return {"code": code, "name": CODES[code], "error": f"{type(e).__name__}: {e}"}
 
 
+def news(code):
+    """종목 뉴스의 제목, 언론사, 시각, 링크만 돌려준다. 본문은 저작권이 있어 내보내지 않는다.
+
+    네이버의 종목 분류에는 이름만 스친 기사가 많아 제목에 종목명이 있는 기사(named)를 먼저 고르고,
+    그 수가 NEWS_MIN 보다 적으면 나머지 최신 기사(other)로 채운다.
+    """
+    groups = fetch_live(f"https://m.stock.naver.com/api/news/stock/{code}?pageSize=60&page=1", 60)  # 60건이 상한
+    named, other, seen = [], [], set()
+    for g in groups:
+        for a in g["items"][:1]:  # 같은 사건을 다룬 기사 묶음의 대표 기사
+            title = html.unescape(a.get("titleFull") or a["title"]).strip()
+            office, article, t = a["officeId"], a["articleId"], a["datetime"]
+            if not title or title in seen or not (office + article + t).isdigit():
+                continue
+            seen.add(title)
+            (named if any(n in title for n in ALIASES[code]) else other).append({
+                "title": title, "press": html.unescape(a["officeName"]),
+                "at": f"{t[:4]}-{t[4:6]}-{t[6:8]}T{t[8:10]}:{t[10:12]}",
+                "url": f"https://n.news.naver.com/mnews/article/{office}/{article}"})
+    named = named[:NEWS_MAX]
+    return {"named": named, "other": other[:max(0, NEWS_MIN - len(named))]}
+
+
 def video_info(vid):
     """영상 유무와 기준 시각. 시세 파일이 영상보다 새것이면 기준 시각을 알 수 없으므로 비운다."""
     title, video, source = VIDEOS[vid]
@@ -193,6 +221,12 @@ class Handler(BaseHTTPRequestHandler):
                 body = {"stocks": list(ex.map(safe_stock, CODES))}
             self.reply(200, "application/json; charset=utf-8",
                        json.dumps(body, ensure_ascii=False).encode())
+        elif (m := re.fullmatch(r"/api/news/(\d{6})", path)) and m[1] in CODES:
+            try:
+                status, body = 200, news(m[1])
+            except Exception as e:
+                status, body = 502, {"error": f"{type(e).__name__}: {e}"}
+            self.reply(status, "application/json; charset=utf-8", json.dumps(body, ensure_ascii=False).encode())
         elif path == "/api/videos":
             self.reply(200, "application/json; charset=utf-8",
                        json.dumps([video_info(v) for v in VIDEOS], ensure_ascii=False).encode())
