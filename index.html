@@ -19,6 +19,7 @@ h2{font-size:14px;font-weight:500;color:var(--ink2)}
 .up{color:var(--up)}.down{color:var(--down)}
 .desk{display:grid;grid-template-columns:372px minmax(0,1fr);grid-template-rows:auto minmax(500px,1fr) auto auto;min-height:100vh}
 .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:10px 20px;border-bottom:1px solid var(--rule)}
+#wx{font-size:14px;font-weight:500}#wx[hidden]{display:none}#wx span{color:var(--ink2);font-size:13px;font-weight:400;margin-left:10px}
 #status{color:var(--ink2);font-size:13px;margin-left:auto}#status.bad{color:var(--now)}
 #board{border-right:1px solid var(--rule);display:grid;grid-auto-rows:1fr}
 .row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 88px auto;gap:0 12px;align-items:center;
@@ -73,7 +74,7 @@ tbody th{color:var(--ink);font-size:14px;text-align:left;padding-left:8px}
 thead th:first-child{text-align:left;padding-left:8px}
 tbody tr{border-top:1px solid var(--rule)}tbody tr.on{background:var(--raised)}
 td{font-size:16px;padding-right:8px}thead th{padding-right:8px}td span{display:inline-block;min-width:62px;font-size:14px;margin-left:8px}
-footer{grid-column:1/-1;border-top:1px solid var(--rule);padding:9px 20px;color:var(--ink2);font-size:12px}
+footer{grid-column:1/-1;border-top:1px solid var(--rule);padding:9px 20px;color:var(--ink2);font-size:12px}footer a{color:inherit}
 .btn{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 14px;border:1px solid var(--rule);border-radius:4px;font-weight:500}
 .btn:hover,.btn[aria-expanded=true]{background:var(--raised)}
 .btn:focus-visible,video:focus-visible{outline:2px solid var(--now);outline-offset:1px}
@@ -110,7 +111,7 @@ background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px
 #yt[hidden],#yplay:empty,#ylink[hidden]{display:none}
 @media(max-height:760px){#yt{overflow-y:auto}#ylist{flex:none;overflow:visible}}
 #panel video{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top}
-@media(max-width:600px){.side{width:100%;border-left:0}#vopen{margin-left:auto}#status{order:1;width:100%;margin:0}}
+@media(max-width:600px){.side{width:100%;border-left:0}#vopen{margin-left:auto}#status,#wx{order:1;width:100%;margin:0}#wx .more{display:none}}
 svg{display:block;width:100%;height:100%}
 svg text{font:13px var(--num);font-variant-numeric:tabular-nums;fill:var(--ink2)}
 svg text.tag{font-weight:600;fill:var(--base)}
@@ -123,7 +124,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </head>
 <body>
 <div class="desk">
-<header class="bar"><h1>주요 종목 시세</h1><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
+<header class="bar"><h1>주요 종목 시세</h1><p id="wx" class="num" hidden></p><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
 <nav id="board" aria-label="종목 선택"></nav>
 <main id="main">
  <div class="head"><div><h2 id="name"></h2><div class="big num"><span id="price"></span><span id="delta"></span></div></div><dl id="stats"></dl></div>
@@ -134,7 +135,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 <section class="low"><h2>종목별 정규장 종가(원)</h2><div class="scroll"><table id="table"></table></div></section>
 <section class="low six"><h2>종목별 최근 5거래일 등락률</h2><p id="retN"></p><div id="ret" class="plot" tabindex="0" role="img"></div>
 <h2 id="valT">일별 거래대금(근사치)</h2><p id="valN"></p><div id="vals"></div></section>
-<footer>네이버 증권 시세입니다. 종가는 KRX 정규장(15:30) 기준이라 시간외와 NXT 가격은 빠집니다. 투자 조언이 아닙니다.</footer>
+<footer>네이버 증권 시세입니다. 종가는 KRX 정규장(15:30) 기준이라 시간외와 NXT 가격은 빠집니다. 투자 조언이 아닙니다. 날씨 자료: <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a></footer>
 </div>
 <aside id="panel" class="side" aria-label="시황 영상" hidden>
  <header><h2>시황 영상</h2><button id="vclose" class="btn" type="button">닫기</button></header>
@@ -446,6 +447,16 @@ $('#yopen').onclick=()=>{if(!$('#yt').hidden)return closeYt();closeVideo();close
 $('#yclose').onclick=closeYt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews();closeYt()}});
 addEventListener('resize',()=>{hover=null;paint()});
+// 날씨: GitHub Actions(weather.yml)가 1시간마다 저장한 파일을 읽는다. 없거나 6시간이 지났으면 숨긴다
+async function weather(){
+  const w=$('#wx');
+  try{const r=await fetch('https://raw.githubusercontent.com/KangJinHoZzio/stock-lab/weather/weather.json');if(!r.ok)throw 0;const d=await r.json(),deg=n=>Math.round(n)+0+'°';
+    if(!(Date.now()/1000-d.at<21600))throw 0;
+    const at=new Date(d.at*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    w.replaceChildren(`${d.place} ${deg(d.temp)} ${d.text}`,el('span','more','체감 '+deg(d.feels)),el('span','more',`습도 ${d.humidity}%`),el('span','',at+' 기준'));w.hidden=false;
+  }catch{w.hidden=true}
+  setTimeout(weather,1800000)}
+weather();
 poll();
 </script>
 </body>
