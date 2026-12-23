@@ -1,6 +1,6 @@
 """GitHub Pages 용 데모(docs/)를 만든다. 지정한 거래일의 마감 데이터로 화면과 두 영상을 고정한다.
 
-python make_demo.py 2026-12-22
+python make_demo.py 2026-12-23
 
 레이스 영상에는 기사 제목을 넣지 않는다. PC 에서 쓰는 영상과 데이터 파일은 바꾸지 않는다.
 """
@@ -76,6 +76,8 @@ def page(days):
         if html.count(old) != count:
             raise SystemExit(f"index.html 이 바뀌어 데모로 변환할 수 없습니다: {old}")
         html = html.replace(old, new)
+    # GitHub Pages 는 파일을 10분 캐시한다. 새 화면이 예전 데이터를 읽지 않게 만들 때마다 주소를 바꾼다
+    html = re.sub(r"fetch\('data/(\w+)\.json'\)", rf"fetch('data/\1.json?v={int(time.time())}')", html)
     if "'/api/news" in html or "fetch('/api/stocks" in html:
         raise SystemExit("데모에 서버 호출이 남아 있습니다")
     return html
