@@ -83,8 +83,8 @@ background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px
 .side header{display:flex;align-items:center;justify-content:space-between}
 .side h2{font-size:16px;font-weight:600;color:var(--ink)}
 #vtabs{align-self:flex-start}
-#vnote,#nnote{color:var(--ink2);font-size:13px}
-@media(prefers-reduced-motion:no-preference){#news{animation:slide .2s ease-out}}
+#vnote,#nnote,#ynote{color:var(--ink2);font-size:13px}
+@media(prefers-reduced-motion:no-preference){#news,#yt{animation:slide .2s ease-out}}
 @keyframes slide{from{transform:translateX(100%)}}
 #ntabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #ntabs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:5px 10px;border:1px solid var(--rule);border-radius:4px;font-size:14px;font-weight:500;white-space:nowrap}
@@ -96,6 +96,19 @@ background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px
 #nlist a{display:block;padding:11px 16px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:15px;overflow-wrap:anywhere}
 #nlist a:hover{background:#15272b}#nlist a:visited{color:var(--ink2)}#nlist a:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
 #nlist small{display:block;margin-top:3px;color:var(--ink2);font-size:13px}
+#yplay iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+#ymsg{color:var(--now);font-size:14px}#ymsg:empty{display:none}
+#ylink{color:var(--ink);font-size:14px}
+#yform{display:flex;gap:6px}#yform input{flex:1;min-width:0;padding:7px 10px;font:14px var(--text);color:var(--ink);background:var(--raised);border:1px solid var(--rule);border-radius:4px}
+#yform input:focus-visible{outline:2px solid var(--now);outline-offset:1px}
+#ylist{flex:1;min-height:0;overflow-y:auto;margin:0 -16px -16px;border-top:1px solid var(--rule)}
+#ylist button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 12px;width:100%;padding:11px 16px;border-bottom:1px solid var(--rule);font-size:15px;overflow-wrap:anywhere}
+#ylist button:hover{background:#15272b}#ylist button[aria-current=true]{background:var(--raised);box-shadow:inset 4px 0 var(--now)}
+#ylist button:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
+#ylist img{display:block;width:112px;aspect-ratio:16/9;object-fit:cover;background:var(--raised)}
+#ylist small{display:block;margin-top:3px;color:var(--ink2);font-size:13px}
+#yt[hidden],#yplay:empty,#ylink[hidden]{display:none}
+@media(max-height:760px){#yt{overflow-y:auto}#ylist{flex:none;overflow:visible}}
 #panel video{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top}
 @media(max-width:600px){.side{width:100%;border-left:0}#vopen{margin-left:auto}#status{order:1;width:100%;margin:0}}
 svg{display:block;width:100%;height:100%}
@@ -110,7 +123,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </head>
 <body>
 <div class="desk">
-<header class="bar"><h1>주요 종목 시세</h1><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button></header>
+<header class="bar"><h1>주요 종목 시세</h1><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
 <nav id="board" aria-label="종목 선택"></nav>
 <main id="main">
  <div class="head"><div><h2 id="name"></h2><div class="big num"><span id="price"></span><span id="delta"></span></div></div><dl id="stats"></dl></div>
@@ -131,9 +144,18 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </aside>
 <aside id="news" class="side" aria-labelledby="newsT" hidden>
  <header><h2 id="newsT">관련 기사</h2><button id="nclose" class="btn" type="button">닫기</button></header>
- <div id="ntabs" role="group" aria-label="기사를 볼 종목"></div>
+ <div id="ntabs" role="group" aria-label="종목"></div>
  <p id="nnote" role="status"></p>
  <div id="nlist"></div>
+</aside>
+<aside id="yt" class="side" aria-labelledby="ytT" hidden>
+ <header><h2 id="ytT">공식 영상</h2><button id="yclose" class="btn" type="button">닫기</button></header>
+ <p id="ynote" role="status"></p>
+ <div id="yplay"></div>
+ <p id="ymsg" role="alert"></p>
+ <a id="ylink" target="_blank" rel="noopener" hidden></a>
+ <form id="yform" novalidate><input id="yurl" type="text" maxlength="300" autocomplete="off" aria-label="YouTube 영상 주소" placeholder="YouTube 영상 주소 붙여넣기"><button class="btn">재생</button></form>
+ <div id="ylist"></div>
 </aside>
 <script>
 const POLL=7000,$=s=>document.querySelector(s),fmt=n=>n.toLocaleString('ko-KR');
@@ -253,7 +275,7 @@ function paint(){
   for(const a of all){const tr=el('tr',a.code===sel?'on':'');tr.append(el('th','',a.name));
     for(const d of dates){const x=a.days.find(y=>y.date===d),td=el('td','num',x?fmt(x.close):'-');if(x)td.append(el('span',cls(x.change),pct(x.rate)));tr.append(td)}b.append(tr)}
   $('#table').replaceChildren(h,b);compare(all,dates,open);
-  if(!$('#news').hidden&&newsOf!==sel)loadNews()}
+  if(!$('#news').hidden&&newsOf!==sel)loadNews();if(!$('#yt').hidden&&ytOf!==sel)loadYt()}
 
 // 종목 비교: 첫날 종가를 0%로 맞춘 등락률 선과, 종목마다 눈금이 다른 거래대금 막대
 const HUE={'005930':'#9887ef','000660':'#e76624','035420':'#00a888','033780':'#d28e05','402340':'#e24d8b','017670':'#0aac23'};
@@ -310,7 +332,7 @@ document.querySelectorAll('.modes [data-m]').forEach(b=>b.onclick=()=>{mode=b.da
 // 시황 영상: 패널을 열면 바로 재생하고, 닫으면 멈춘다
 let videos=[],vid='market';
 async function openVideo(){
-  const v=$('#video'),n=$('#vnote');closeNews();$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
+  const v=$('#video'),n=$('#vnote');closeNews();closeYt();$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
   try{
     const r=await fetch('/api/videos');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
   }catch(e){v.pause();v.hidden=true;n.textContent=`영상을 불러오지 못했습니다(${e.message}). stock_server.py가 실행 중인지 확인하세요.`}}
@@ -346,9 +368,83 @@ async function loadNews(){
     n.textContent=`기사를 불러오지 못했습니다(${e.message}). 30초 뒤 다시 시도합니다. 계속되면 stock_server.py를 다시 시작하세요.`}
   clearTimeout(newsTimer);newsTimer=setTimeout(loadNews,wait)}
 function closeNews(){if($('#news').hidden)return;clearTimeout(newsTimer);newsOf=null;$('#news').hidden=true;$('#nopen').setAttribute('aria-expanded',false);$('#nopen').focus()}
-$('#nopen').onclick=()=>{if(!$('#news').hidden)return closeNews();closeVideo();$('#news').hidden=false;$('#nopen').setAttribute('aria-expanded',true);$('#nclose').focus();loadNews()};
+$('#nopen').onclick=()=>{if(!$('#news').hidden)return closeNews();closeVideo();closeYt();$('#nnote').before($('#ntabs'));$('#news').hidden=false;$('#nopen').setAttribute('aria-expanded',true);$('#nclose').focus();loadNews()};
 $('#nclose').onclick=closeNews;
-addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews()}});
+// 공식 영상: 회사 홈페이지가 연결한 채널의 업로드 목록을 YouTube 플레이어로 보여준다. 영상은 내려받지 않는다
+const CHANNEL={ // 채널 ID, 그 채널을 연결한 회사 페이지(2026-12-23 확인). SK스퀘어는 홈페이지에 채널 링크가 없어 GENERAL 을 쓴다
+  '005930':['UC2C-970d2o-YGLPqsG6FcWQ','news.samsung.com'],'000660':['UCltyil2FaQZZ4kUNinKkKmw','skhynix.com'],'035420':['UCjyYouHWnID_L4QaQ6U4voQ','navercorp.com'],
+  '033780':['UCVIYOhk0nZYOADDm7yF3DIA','ktng.com'],'017670':['UCA5vKQkvC9zlTDOSNtoMdCQ','news.sktelecom.com']};
+// 2026-12-23에 확인한 목록과 제목. 바로 보여주고, YouTube가 최신 목록을 주면 바꾼다(가끔 빈 목록이 온다)
+const SEED={
+  '005930':["삼성전자 뉴스룸 [Samsung Newsroom]",[["ILfxwy2Jh3M","[티저] AI와 함께 열리는 마법 같은 일상들│삼성 더 퍼스트룩 2027"],["s0R7Ns3uPjE","[Teaser] The Magic Behind Every Door│Samsung The First Look 2027"],["WNHkklrQJ6E","사진 속 불청객을 감쪽같이 지우는 비밀? 갤럭시 AI 지우개 | ∀I하인드 EP.1"],["fXYOLLVP7tE","함께 맞춘 희망의 퍼즐, ‘2026 삼성 나눔의 날’ 행사 현장"],["hDPi8wxpmEM","한 조각의 마음이 모여 더 큰 그림이 되다 | 2026 삼성 나눔위크"],["SUlQjz6x-CE","마음과 마음이 만드는 기적의 이야기 | 삼성 나눔키오스크"],["d7csVg-9yvk","삼성전자 C랩이 키워온 1,000개의 가능성 | 2026 C랩 스타트업 데모데이"],["Mbrc-QqaLiE","TV 보는데 지문이 웬말이야 | 삼분컷 EP.7"],["45LOinzvDf8","AI 엔진으로 화질 더 끌어~올려↗↗↗  | 삼분컷 EP.7"],["kRuXESlM8as","작아도 너무 작은 TV 광원, 그 이름은 마이크로 RGB | 삼분컷 EP.7"],["5mTK-yPaStY","TV는 커지는데 광원은 작아진다고?📺🔍 색다른 생생함의 비밀, 삼성 Micro RGB | 삼분컷 EP.7"],["mDE_coIY9Pw","80년의 사운드 혁신! 얼마나 진심인지 감도 안 옴 | JBL 80주년"]]],
+  '000660':["SK하이닉스 [SK hynix]",[["wD8Ph8avBts","AI 서비스마다 ‘최적 메모리’가 다르다… SK하이닉스, 소자부터 AI 시스템까지 잇는 차세대 HBM ‘STCO’ 플랫폼 IEDM 2026서 공개"],["ToRnhNNiMUU","SK hynix unveils next-generation HBM STCO platform linking devices to AI systems at IEDM 2026"],["hdUSWIa5nQk","SK hynix presents vision for integrated AI memory platform in IEDM 2026 plenary keynote"],["7J4ptP-5Wq8","“메모리 성능이 곧 AI 성능”… SK하이닉스, IEDM 2026 기조연설에서 ‘통합 AI 메모리 플랫폼’ 비전 제시"],["J3xtouBgibk","SAINTA, The Memory of Christmas"],["TvPlANSHJtc","SAINTA, Coming Soon"],["s4OOIRx95jU","[메모리나우] 풀 스택 AI 메모리를 향한 여정​"],["XZvt7XjlaqQ","[하이패스] 높은 메모리 장벽을 HBM은 어떻게 넘었을까?"],["P3aNPf9aVUg","[더넥스트톡 EP.3] 고객과 함께 설계하는 최적의 구조, 메모리 Solution의 내일​"],["aYhVenX_Dlg","[메모리나우] 풀 스택 AI 메모리를 향한 여정"],["9AonXWzjxp0","[하이패스] 높아진 메모리 장벽, 대역폭의 병목을 넘는 HBM"],["c_A-n3XLXZk","[Semi City] 정밀 분석에서 시작되는 디에프텍의 품질 경쟁력(ft. 공유 인프라)​"]]],
+  '035420':["네이버 NAVER",[["rs34Wsqf1sg","미루는 습관은 내일부터 고치겠습니다, 나만그런가 | EP.04"],["_tuMLZH1vRk","네컷사진 솔직히 이제 좀 지겨움, 나만그런가 | EP.03"],["8CvGRpYKUjo","언제부터 1분이 이렇게 길었지, 나만그런가 | EP.02"],["UGA7a9F9u_g","[ 적립적인간 積立的人間 ] COMING SOON"],["eqUPCJVPDew","[ 적립적인간 積立的人間 ] COMING SOON"],["0yqvTRXJjL0","12월에 제일 바쁜 산타의 비밀 | 네이버 캘린더 (Full)"],["BEH9Va7pHEQ","뭐 먹지가 세상에서 제일 어려움, 나만그런가 | EP.01"],["nFrM3N5hqJA","[예고편] 크리스마스만 N회차, 산타의 일정 관리법 공개 | 네이버 캘린더"],["Kk0QPIrO7jk","김장감이 최고조다, 네이버+스토어 김장대전"],["zA_DrRZP3nk","김장감이 최고조, 네이버+스토어 김장대전"],["voZnSe-4ptI","넾다세일 1조 돌파!"],["04hbhg5IV30","김장준비, 한 번에"]]],
+  '033780':["KT&G[KT&G INSIDE, 케인싸]",[["-ELFWyOCl0g","유영우가 누나를 대하는 자세 ㅋㅋ #케바케미"],["nleVF11FHV8","유영우 노래에 진심인 기업 (feat. KT&G) #케바케미"],["8qIEc_9Td8Q","열차타러 왔는데 배를 타라고요?  |  케바케미 EP.2"],["HOoAz3ZVgeE","KT&G에 연매출 1조 원짜리 브랜드가 있다고? #G적인특강"],["7mM-ufCzNPU","KT&G의 꾸준한 성과, 그 이유는? | G적인특강 EP.2 - 1부"],["EWTD4UYkeWw","다 입에서 나는 소리가 맞음? 유영우 유용해! #케바케미"],["KKZE1wsk4XU","유영우가 만든 구호 앞으로 계속 들어야 함~ #케바케미"],["R69MRrIhTeg","EP.2 인도네시아 신공장 준공편 #캐티지"],["ULKf0sUXpYk","한 번 들으면 못 잊는다는 유영우표 케바케미송! #케바케미"],["NFHG9i5tOQE","홍대 부심 MAX 유영우, 상상마당에서 찐 케미메이트 찾았습니다 | 케바케미 EP.1"],["T_TCICeq9ow","재무지표? 이 3가지는 꼭 확인!📊 #G적인특강"],["1Lv61HJLITk","자사주 소각이 라면 끓이기와 닮은 이유 #G적인특강"]]],
+  '017670':["SK telecom",[["OTL8GrC3XRE","TMAP 데이터로 살펴본 2026 이동지도"],["wucRK4mpoCo","[전해드림] 연말 모임? 난 여기서 이런 선택을 해버려 👀"],["XIN4zy-dML8","요즘 AI [회식 마무리 구원투수로] 쓰기"],["PJOWER8kyBo","요즘 AI [받을 건 받아야 할 때] 쓰기"],["2zvON4PjQyA","요즘 AI [누구나 쉽게 전화·문자로] 쓰기"],["9bFSFylMwo0","요즘 AI [데이터 없이 전화·문자로] 쓰기"],["SsSp_QBCn1Q","요즘 AI [나 대신 전화 넘길 때] 쓰기 ②"],["N4zwJXxV4tI","요즘 AI [나 대신 진심 전할 때] 쓰기"],["AZnP1BhOkeg","요즘 AI [나 대신 전화 넘길 때] 쓰기 ①"],["XyHONWgjc_Y","요즘 AI [T1멤버들 저녁 하드 캐리 할 때] 쓰기"],["wPhazvL3LAQ","T1 선수들이 알려주는 요즘AI 모두 쓰기 쇼츠 챌린지 참여 방법"],["ggLjRdBGqPM","누구나 쉽고 안심하게 쓰는 모두의 AI, ‘에이닷올(A.ll)’"]]]};
+// 공식 채널이 확인되지 않은 종목은 방송사와 언론사의 일반 영상을 모아 보인다
+const GENERAL={'402340':[["cPXeq4g0dYE","배당·자사주·AI 투자 삼박자… SK스퀘어, SK하이닉스 실적 업고 주주환원 가속","서울경제TV"],["8cK1NTpI9mY","\"지주사 아냐?\" 사실상 '반도체 괴물' SK스퀘어!","서울경제TV"],["tCyO-9QOzrU","[투자능력고사] 주식남녀 / ‘삼성전기’ vs. ‘SK스퀘어’ 기관 수급 주목할 종목은? / 매일경제TV","매일경제TV"],["10_N_kUr2Ws","[박새암의 결정적투자] SK텔레콤ㆍSK스퀘어 거래재개, 주가 희비 왜? / 결정적 투자 / 매일경제TV","매일경제TV"],["PAlTmwpTjNg","SK스퀘어, 3일 연속 하락에도…“잠재력 충분”","머니원샷"],["aO99PGtgKUc","SK스퀘어, 가상화폐거래소 '코빗'에 900억 투자 … 2대 주주로 / 머니투데이방송 (뉴스)","MTN 머니투데이방송"],["r9ggYl1pJnQ","SK스퀘어(402340), 1분기 영업이익 321억 원… 전년비 15.4%_테마IN이슈 (20220715)","이데일리TV"],["kyS6UNCqzaA","SK텔레콤·SK스퀘어, 29일 분할상장","뉴스토마토"],["I440Lm4gXz0","SK스퀘어 박정호·SKT 유영상 체제 공식 출범…‘UT’도 나왔다","SBS Biz 뉴스"],["GNnjqeaW9Ok","SKT-SK스퀘어 새출발…37년만 대수술","머니원샷"]]};
+const YID=/^[A-Za-z0-9_-]{11}$/,YERR={2:'영상 주소가 올바르지 않습니다.',5:'이 브라우저에서 영상을 재생하지 못했습니다. 원문 링크에서 보세요.',100:'삭제되었거나 비공개인 영상입니다.',
+  101:'여기서 재생할 수 없는 영상입니다. 소유자가 다른 사이트 재생을 막았거나, 삭제되거나 비공개인 영상일 수 있습니다. 원문 링크에서 확인하세요.',153:'YouTube가 이 페이지의 주소를 확인하지 못했습니다. http://127.0.0.1 주소로 여세요.'};
+YERR[150]=YERR[101];
+let ytOf=null,ytP=null,ytApi=null,ytKey=false;
+const ytLoad=()=>ytApi??=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=el('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytApi=null;s.remove();no()};document.head.append(s)});
+function ytFrame(path,q,onReady){
+  const f=el('iframe');f.src=`https://www.youtube.com/embed/${path}?${new URLSearchParams({...q,playsinline:1,rel:0,enablejsapi:1,origin:location.origin})}`;
+  f.title='YouTube 영상 플레이어';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';
+  $('#yplay').replaceChildren(f);ytP=null;
+  ytLoad().then(YT=>{if(!f.isConnected)return;const p=new YT.Player(f,{events:{onReady:()=>{if(f.isConnected){ytP=p;onReady?.(p)}},
+    onError:e=>{if(f.isConnected)$('#ymsg').textContent=YERR[e.data]??`영상을 재생하지 못했습니다(오류 ${e.data}). 원문 링크에서 보세요.`}}})}).catch(()=>{})}
+function ytLink(url,text){const a=$('#ylink');a.hidden=!url;if(url){a.href=url;a.textContent=text}}
+function ytPlay(id){
+  $('#ymsg').textContent='';ytLink('https://www.youtube.com/watch?v='+id,'YouTube 원문에서 채널 확인');
+  for(const b of $('#ylist').children)b.setAttribute('aria-current',b.dataset.id===id);
+  if(ytP)ytP.loadVideoById(id);else ytFrame(id,{autoplay:1})}
+const ytName={}; // 영상 ID -> [제목, 채널]
+for(const [c,l] of Object.values(SEED))for(const [id,x] of l)ytName[id]=[x,c];
+for(const l of Object.values(GENERAL))for(const [id,x,c] of l)ytName[id]=[x,c];
+// 모르는 제목은 YouTube 공개 조회(oEmbed)로 받는다. 실패하면 두 번 더 해 본다
+async function ytTitle(id){
+  for(let k=0;k<3&&!ytName[id];k++){if(k)await new Promise(r=>setTimeout(r,800*k));
+    try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(r.ok){const d=await r.json();ytName[id]=[d.title,d.author_name]}}catch{}}
+  return ytName[id]}
+function ytRows(list,now){const L=$('#ylist');L.scrollTop=0;L.replaceChildren(...list.map(v=>{const b=el('button'),i=new Image(),t=el('span');
+  const put=(x,c)=>t.replaceChildren(x,el('small','',(c||'')+(v.publishedAt?'  '+new Date(v.publishedAt).toLocaleDateString('ko-KR'):'')));
+  b.type='button';b.dataset.id=v.id;b.setAttribute('aria-current',v.id===now);i.src=`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`;i.alt='';i.loading='lazy';
+  if(v.title)put(v.title,v.channel);else if(ytName[v.id])put(...ytName[v.id]);else{put('제목을 불러오는 중');ytTitle(v.id).then(n=>n?put(...n):put('제목을 받지 못했습니다. 누르면 재생합니다'))}
+  b.append(i,t);b.onclick=()=>ytPlay(v.id);return b}))}
+async function ytGet(q){const r=await fetch('/api/videos?'+new URLSearchParams(q)),d=await r.json();if(!r.ok||!d.videos)throw Error(d.error||'stock_server.py를 다시 시작하세요.');return d}
+function loadYt(){
+  const c=ytOf=sel,s=data[c],n=$('#ynote'),ch=CHANNEL[c],any=GENERAL[c];if(!s){ytOf=null;return}
+  $('#ytT').textContent=s.name+(ch?' 공식 영상':' 일반 영상');$('#ylist').replaceChildren();$('#ymsg').textContent='';$('#yplay').replaceChildren();ytP=null;ytLink();
+  if(!ch){
+    n.textContent=`${s.name}는 공식 채널이 확인되지 않아 `+(any?'방송사와 언론사의 일반 영상을 모았습니다. 회사 공식 영상이 아니며 오래된 영상도 있습니다.':'영상 주소를 직접 넣어야 합니다.');
+    if(any){ytRows(any.map(([id])=>({id})));ytFrame(any[0][0],{})}
+    return}
+  ytLink('https://www.youtube.com/channel/'+ch[0],'YouTube 채널 열기');n.textContent=`${ch[1]}에서 연결한 공식 채널의 영상입니다.`;
+  const first=(SEED[c]?.[1]||[]).map(([id])=>({id}));ytRows(first);const shown=$('#ylist').firstChild;
+  // UC… 채널의 업로드 재생목록은 UU… 이다
+  ytFrame('videoseries',{list:'UU'+ch[0].slice(2)},async p=>{
+    let ids=[];for(let k=0;k<20&&!ids.length;k++){ids=(p.getPlaylist?.()||[]).filter(x=>YID.test(x)).slice(0,12);if(!ids.length)await new Promise(r=>setTimeout(r,400));if(c!==ytOf)return}
+    if(!ids.length||$('#ylist').firstChild!==shown)return; // 최신 목록이 없거나 그사이 검색했다
+    if(ids.join()!==first.map(v=>v.id).join())ytRows(ids.map(id=>({id})),$('#ylist [aria-current=true]')?.dataset.id)})}
+$('#yform').onsubmit=async e=>{e.preventDefault();const x=$('#yurl').value.trim(),m=$('#ymsg');m.textContent='';
+  let u=null;try{u=new URL(x)}catch{}
+  if(!u){
+    if(!ytKey||!x){m.textContent='https://로 시작하는 YouTube 영상 주소를 입력해 주세요.';return}
+    const c=ytOf;try{const d=await ytGet({q:x});if(c!==ytOf||$('#yt').hidden)return;ytRows(d.videos);
+      $('#ynote').textContent=d.videos.length?`"${x}" 검색 결과입니다. 공식 채널이 아닌 영상도 있으니 채널 이름을 확인하세요.`:'검색 결과가 없습니다. 다른 말로 찾아보세요.'}catch(q){m.textContent=q.message}
+    return}
+  const h=u.hostname,ok=/^https?:$/.test(u.protocol)&&!u.port&&!u.username&&(h==='youtu.be'||/^(www\.|m\.)?youtube\.com$/.test(h));
+  if(!ok){m.textContent='YouTube 주소만 재생할 수 있습니다(youtube.com 또는 youtu.be).';return}
+  const id=h==='youtu.be'?u.pathname.slice(1).replace(/\/$/,''):u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]*)\/?$/)?.[1];
+  if(!id){m.textContent='채널이나 재생목록이 아닌 영상 하나의 주소를 입력해 주세요.';return}
+  if(!YID.test(id)){m.textContent=`영상 ID는 영문, 숫자, -, _로 된 11자리여야 합니다. 입력한 ID는 ${id.length}자리입니다.`;return}
+  ytPlay(id)};
+function closeYt(){if($('#yt').hidden)return;ytOf=null;ytP=null;$('#yplay').replaceChildren();$('#yt').hidden=true;$('#yopen').setAttribute('aria-expanded',false);$('#yopen').focus()}
+$('#yopen').onclick=()=>{if(!$('#yt').hidden)return closeYt();closeVideo();closeNews();$('#ynote').before($('#ntabs'));$('#yt').hidden=false;$('#yopen').setAttribute('aria-expanded',true);$('#yclose').focus();loadYt();
+  ytGet({q:''}).then(d=>{ytKey=d.enabled;if(ytKey){$('#yurl').placeholder='영상 주소 또는 검색어';$('#yurl').setAttribute('aria-label','YouTube 영상 주소 또는 검색어')}}).catch(()=>{})};
+$('#yclose').onclick=closeYt;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews();closeYt()}});
 addEventListener('resize',()=>{hover=null;paint()});
 poll();
 </script>

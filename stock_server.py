@@ -10,6 +10,8 @@ import re
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -122,7 +124,8 @@ def stock(code):
                for b in bars]
     rate, high, low = float(live["fluctuationsRatioRaw"]), num(live["highPriceRaw"]), num(live["lowPriceRaw"])
     volume = num(live["accumulatedTradingVolumeRaw"])
-    final = live["marketStatus"] != "OPEN" and bool(minutes) and minutes[-1][0] == "1530"
+    # 네이버는 15:30 이 지나도 한동안 OPEN 을 보내므로, 15:30 단일가 체결이 있으면 마감으로 본다
+    final = bool(minutes) and minutes[-1][0] == "1530" and (live["marketStatus"] != "OPEN" or traded[11:16] >= "15:30")
     if final:  # 마감 후에는 시간외 가격이 섞이지 않게 15:30 단일가를 종가로 확정한다
         prev_close = price - change
         price = minutes[-1][1]
@@ -143,7 +146,7 @@ def stock(code):
         "rate": rate, "prevClose": price - change,
         "open": num(live["openPriceRaw"]), "high": high,
         "low": low, "volume": volume,
-        "market": live["marketStatus"], "final": final, "tradedAt": traded, "days": days, "minutes": minutes,
+        "market": "CLOSE" if final else live["marketStatus"], "final": final, "tradedAt": traded, "days": days, "minutes": minutes,
     }
 
 
@@ -175,6 +178,41 @@ def news(code):
                 "url": f"https://n.news.naver.com/mnews/article/{office}/{article}"})
     named = named[:NEWS_MAX]
     return {"named": named, "other": other[:max(0, NEWS_MIN - len(named))]}
+
+
+YOUTUBE_KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()  # 서버에서만 쓰고 응답이나 오류에 싣지 않는다
+YOUTUBE_API = "https://www.googleapis.com/youtube/v3/search"
+YOUTUBE_ERRORS = {"quotaExceeded": "오늘 YouTube 검색 한도를 모두 썼습니다. 영상 주소를 직접 입력해 주세요.",
+                  "keyInvalid": "YouTube API 키가 올바르지 않습니다.", "badRequest": "YouTube API 키나 요청이 올바르지 않습니다."}
+
+
+def youtube_search(q):
+    """다른 사이트에 삽입할 수 있는 공개 영상의 정보만 돌려준다. 영상 파일은 받거나 저장하지 않는다."""
+    hit = _cache.get(("youtube", q))
+    if hit and time.monotonic() - hit[0] < 600:  # 검색은 하루 사용 한도가 작다
+        return hit[1]
+    params = urllib.parse.urlencode({"part": "snippet", "type": "video", "videoEmbeddable": "true", "maxResults": 12,
+                                     "regionCode": "KR", "relevanceLanguage": "ko", "q": q})
+    req = urllib.request.Request(f"{YOUTUBE_API}?{params}", headers={"X-Goog-Api-Key": YOUTUBE_KEY})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            items = json.load(r)["items"]
+    except urllib.error.HTTPError as e:
+        try:
+            reason = json.load(e)["error"]["errors"][0]["reason"]
+        except Exception:
+            reason = ""
+        raise RuntimeError(YOUTUBE_ERRORS.get(reason, f"YouTube 검색이 실패했습니다(HTTP {e.code} {reason}).")) from None
+    except OSError:
+        raise RuntimeError("YouTube 에 연결하지 못했습니다.") from None
+    out = []
+    for i in items:
+        s, vid = i["snippet"], i["id"].get("videoId", "")
+        if re.fullmatch(r"[\w-]{11}", vid, re.ASCII):
+            out.append({"id": vid, "title": html.unescape(s["title"]), "channel": html.unescape(s["channelTitle"]),
+                        "channelId": s["channelId"], "publishedAt": s["publishedAt"]})
+    _cache[("youtube", q)] = (time.monotonic(), out)
+    return out
 
 
 def video_info(vid):
@@ -226,6 +264,17 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = 200, news(m[1])
             except Exception as e:
                 status, body = 502, {"error": f"{type(e).__name__}: {e}"}
+            self.reply(status, "application/json; charset=utf-8", json.dumps(body, ensure_ascii=False).encode())
+        elif path == "/api/videos" and "q" in (query := urllib.parse.parse_qs(self.path.partition("?")[2], True)):
+            # q 가 있으면 YouTube 검색, 없으면 아래의 시황 영상 목록. 빈 q 는 검색을 쓸 수 있는지만 묻는다
+            q, body, status = query["q"][0].strip()[:100], {"enabled": bool(YOUTUBE_KEY), "videos": []}, 200
+            if self.headers.get("Sec-Fetch-Site") == "cross-site":  # 다른 사이트가 검색 한도를 쓰지 못하게 한다
+                status, body = 403, {"error": "이 페이지에서만 검색할 수 있습니다."}
+            elif q and YOUTUBE_KEY:
+                try:
+                    body["videos"] = youtube_search(q)
+                except Exception as e:
+                    status, body = 502, {"error": str(e) if isinstance(e, RuntimeError) else "YouTube 응답을 읽지 못했습니다."}
             self.reply(status, "application/json; charset=utf-8", json.dumps(body, ensure_ascii=False).encode())
         elif path == "/api/videos":
             self.reply(200, "application/json; charset=utf-8",
