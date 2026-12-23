@@ -4,19 +4,16 @@
 거래대금은 1분봉의 평균가 x 거래량으로 계산한 근사치다.
 """
 import json
+import re
 import sys
-import urllib.parse
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent))
-from stock_server import CODES, fetch  # noqa: E402
+from stock_server import ALIASES, CODES, fetch, news  # noqa: E402
 
-NEWS_NAMES = {"005930": ["삼성전자"], "000660": ["하이닉스"], "035420": ["네이버", "NAVER"], "033780": ["KT&G"],
-              "402340": ["SK스퀘어"], "017670": ["SK텔레콤", "SKT"]}
 NEWS_MAX = 3  # 자막을 읽을 수 있는 속도로 흘리려면 3개가 한계다
 START, STEP = 545, 5  # 9:05 부터 5분 간격
 
@@ -51,17 +48,19 @@ def load(code):
             "a": cumulative(code, today.replace("-", "")), "b": cumulative(code, prev.replace("-", ""))}
 
 
-def news(code):
-    """종목명이 제목에 들어간 최신 기사 제목 하나. 없으면 None."""
-    q = urllib.parse.urlencode({"q": NEWS_NAMES[code][0], "display": 20, "sort": "date"})
-    items = fetch(f"https://k-skill-proxy.nomadamas.org/v1/naver-news/search?{q}", 0)["items"]
-    return next((i["title"] for i in items if any(n in i["title"] for n in NEWS_NAMES[code])), None)
+def headline(code):
+    """화면의 관련 기사 중 자막으로 쓸 제목 하나. 종목명으로 시작하고 잘리지 않은 제목만 쓴다. 없으면 None."""
+    for title in (a["title"] for a in news(code)["named"]):
+        body = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", title)  # [단독] 같은 머리말은 빼고 본다
+        if any(body.startswith(n) for n in (*ALIASES[code], CODES[code])) and not title.endswith(("...", "…")):
+            return title
+    return None
 
 
 with ThreadPoolExecutor(len(CODES)) as ex:
     rows = list(ex.map(load, CODES))
     try:
-        titles = [t for t in ex.map(news, CODES) if t]
+        titles = [t for t in ex.map(headline, CODES) if t]
     except Exception as e:  # 뉴스가 없어도 영상은 만든다
         print("뉴스 조회 실패, 자막 없이 진행:", e)
         titles = []
@@ -73,7 +72,12 @@ if last >= 930 or rows[0]["market"] != "OPEN":
     last = 930
 if last <= START:
     sys.exit("9시 5분이 지난 뒤에 실행하세요.")
-times = list(range(START, last, STEP)) + [last]
+# 새해 첫 거래일은 10시에 연다. 개장 시각이 다른 두 날은 초반 비율이 수십 배로 튀므로 늦은 개장 1시간 뒤부터 비교한다
+opens = [int(r[k][0][0][:2]) * 60 + int(r[k][0][0][2:]) for r in rows for k in "ab" if r[k]]
+start = START if max(opens) - min(opens) < 30 else max(opens) + 60
+times = [m for m in [*range(start, last, STEP), last] if all(until(r[k], m) for r in rows for k in "ab")]
+if not times:
+    sys.exit("직전 거래일과 비교할 거래가 없는 종목이 있습니다.")
 data = {
     "date": rows[0]["today"], "prev": rows[0]["prev"], "end": last,
     "market": rows[0]["market"], "tradedAt": max(r["tradedAt"] for r in rows), "times": times, "news": list(dict.fromkeys(titles))[:NEWS_MAX],

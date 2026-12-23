@@ -40,9 +40,9 @@ cd ../race-video && npm install
 
 | 명령 | 하는 일 |
 |---|---|
-| `python auto_update.py` | 정규장 마감을 확인한 뒤 두 영상을 만듭니다. 휴장일이면 건너뜁니다 |
+| `python auto_update.py` | 정규장 마감을 확인한 뒤 두 영상을 만듭니다. 휴장일과 수능일처럼 늦게 끝나는 날은 건너뜁니다 |
 | `python auto_update.py --now` | 지금 시세로 바로 만듭니다 |
-| `python make_demo.py 2026-12-23` | 그 거래일의 마감 데이터로 `docs/` 데모와 영상을 새로 만듭니다 |
+| `python make_demo.py 2026-12-23` | 그 거래일의 마감 데이터로 `docs/` 데모와 영상을 새로 만듭니다. 분봉이 최근 7거래일치만 제공되므로 그날부터 2거래일 안에 실행하세요 |
 
 - `market-video/`: 시황 요약(약 39초, Remotion)
 - `race-video/`: 거래대금 레이스(15초, HyperFrames)

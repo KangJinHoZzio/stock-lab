@@ -1,54 +1,13 @@
-# Remotion video
+# 시황 요약 영상
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+6종목의 하루 시세를 약 39초로 요약하는 세로 영상입니다. Remotion으로 만듭니다. 설치와 전체 설명은 상위 폴더의 `README.md`에 있습니다.
 
-Welcome to your Remotion project!
-
-## Commands
-
-**Install Dependencies**
-
-```console
-npm i --loglevel=error
+```
+npm install
+python update_data.py
+npx remotion render MarketToday out/market-today.mp4
 ```
 
-**Start Preview**
-
-```console
-npm run dev
-```
-
-**Render video**
-
-```console
-npx remotion render
-```
-
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+- `update_data.py`: 네이버 증권 시세를 받아 `src/market.json`을 만듭니다. 이 파일은 저장소에 없으므로 처음 한 번 실행해야 합니다.
+- `src/MarketVideo.tsx`: 장면 구성. `Opening`, `StockScene`, `Ranking` 순서입니다.
+- 미리보기는 `npx remotion studio`로 엽니다. 켜져 있는 동안 같은 네트워크의 다른 기기에서도 열릴 수 있으니 다 쓰면 `Ctrl + C`로 끄세요.

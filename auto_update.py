@@ -86,6 +86,9 @@ def wait_for_close():
             if any(s["tradedAt"][:10] != f"{now:%Y-%m-%d}" for s in stocks):
                 log("오늘 거래가 없어 건너뜁니다(휴장일)")
                 return False
+            if any(s["late"] for s in stocks):
+                log("정규장이 15:30 이후에 끝나는 날(수능일 등)이라 건너뜁니다")
+                return False
             if all(s["final"] for s in stocks):
                 return True
             reason = "종가가 아직 확정되지 않았습니다"

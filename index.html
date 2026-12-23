@@ -325,7 +325,7 @@ async function poll(){
   try{const r=await fetch('/api/stocks');if(!r.ok)throw Error('HTTP '+r.status);
     const {stocks}=await r.json();stocks.forEach(row);paint();
     const ok=stocks.filter(s=>!s.error),bad=stocks.length-ok.length;st.className=bad?'bad':'';
-    st.textContent=ok.length?`${ok.some(s=>s.market==='OPEN')?'장중, 7초마다 갱신':'장 마감'}  ${ok.map(s=>s.tradedAt).sort().at(-1).slice(0,19).replace('T',' ')} 기준${bad?`, ${bad}종목은 조회 실패로 이전 값 표시`:''}`:'네이버 증권에서 시세를 받지 못했습니다. 7초 뒤 다시 시도합니다.';
+    st.textContent=ok.length?`${ok.some(s=>s.market==='OPEN')?'장중, 7초마다 갱신':'장 마감'}  ${ok.map(s=>s.tradedAt).sort().at(-1).slice(0,ok.every(s=>s.final)?16:19).replace('T',' ')} ${ok.every(s=>s.final)?'종가':'기준'}${bad?`, ${bad}종목은 조회 실패로 이전 값 표시`:''}`:'네이버 증권에서 시세를 받지 못했습니다. 7초 뒤 다시 시도합니다.';
   }catch(e){st.className='bad';st.textContent=`갱신이 멈췄습니다(${e.message}). stock_server.py가 실행 중인지 확인하세요.`}
   setTimeout(poll,POLL)}
 document.querySelectorAll('.modes [data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;try{localStorage.chartMode=mode}catch{}hover=null;$('#day')._i=null;paint()});

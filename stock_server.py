@@ -125,7 +125,9 @@ def stock(code):
     rate, high, low = float(live["fluctuationsRatioRaw"]), num(live["highPriceRaw"]), num(live["lowPriceRaw"])
     volume = num(live["accumulatedTradingVolumeRaw"])
     # 네이버는 15:30 이 지나도 한동안 OPEN 을 보내므로, 15:30 단일가 체결이 있으면 마감으로 본다
-    final = bool(minutes) and minutes[-1][0] == "1530" and (live["marketStatus"] != "OPEN" or traded[11:16] >= "15:30")
+    # 평소 15:20~15:29 는 종가 단일가 접수라 분봉이 없다. 거래가 있으면 수능일처럼 늦게 끝나는 날이다
+    late = sum("1520" <= m[0] < "1530" and m[5] > 0 for m in minutes) >= 3
+    final = not late and bool(minutes) and minutes[-1][0] == "1530" and (live["marketStatus"] != "OPEN" or traded[11:16] >= "15:30")
     if final:  # 마감 후에는 시간외 가격이 섞이지 않게 15:30 단일가를 종가로 확정한다
         prev_close = price - change
         price = minutes[-1][1]
@@ -133,6 +135,7 @@ def stock(code):
         rate = round(change / prev_close * 100, 2)
         high, low = max(m[3] for m in minutes), min(m[4] for m in minutes)
         volume = sum(m[5] for m in minutes)
+        traded = date + "T15:30:00+09:00"  # 시간외 체결 시각이 아니라 종가의 시각
     rows = fetch(f"https://m.stock.naver.com/api/stock/{code}/price?pageSize={DAYS + 3}&page=1", 300)
     closes = daily_closes(rows, date, price, change)
     days = [
@@ -146,7 +149,7 @@ def stock(code):
         "rate": rate, "prevClose": price - change,
         "open": num(live["openPriceRaw"]), "high": high,
         "low": low, "volume": volume,
-        "market": "CLOSE" if final else live["marketStatus"], "final": final, "tradedAt": traded, "days": days, "minutes": minutes,
+        "market": "CLOSE" if final else live["marketStatus"], "final": final, "late": late, "tradedAt": traded, "days": days, "minutes": minutes,
     }
 
 
