@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>거래대금 레이스</title>
+    <!-- HyperFrames 카탈로그의 bar-chart-race, news-ticker(Apache-2.0) 구조를 바탕으로 세로 화면에 맞게 다시 만들었다 -->
+    <script src="assets/gsap.min.js"></script>
+    <script src="data.js"></script>
+    <style>
+      @font-face { font-family: "Plex KR"; font-weight: 500; src: url("assets/IBMPlexSansKR-Medium.ttf"); }
+      @font-face { font-family: "Plex KR"; font-weight: 700; src: url("assets/IBMPlexSansKR-Bold.ttf"); }
+      @font-face { font-family: "Plex Condensed"; font-weight: 600; src: url("assets/IBMPlexSansCondensed-SemiBold.ttf"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0f1c1f; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: #e8f0ee; font-family: "Plex KR", sans-serif; }
+      #bg { position: absolute; inset: 0; background: #0f1c1f; }
+      .title { position: absolute; left: 80px; top: 180px; width: 960px; font-size: 128px; font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; white-space: nowrap; }
+      .title span { display: block; }
+      #end { opacity: 0; }
+      #sub { position: absolute; left: 80px; top: 545px; font-size: 46px; font-weight: 500; color: #93a9aa; white-space: nowrap; }
+      #clock { position: absolute; right: 80px; top: 518px; font: 600 88px/1 "Plex Condensed", "Plex KR", sans-serif; font-variant-numeric: tabular-nums; }
+      #plot { position: absolute; left: 80px; top: 690px; width: 920px; height: 704px; }
+      .even { position: absolute; top: 0; width: 0; height: 100%; border-left: 3px dashed #93a9aa; }
+      #even-label { position: absolute; top: -58px; font-size: 38px; font-weight: 500; color: #93a9aa; white-space: nowrap; transform: translateX(-50%); }
+      .row { position: absolute; left: 0; top: 0; width: 920px; height: var(--p); background: #0f1c1f; }
+      .name { position: absolute; left: 0; top: calc(var(--p) * 0.02); font-size: calc(var(--p) * 0.16 + 26px); font-weight: 700; line-height: 1.1; background: #0f1c1f; padding-right: 16px; white-space: nowrap; }
+      .amount { font: 600 calc(var(--p) * 0.12 + 23px)/1 "Plex Condensed", "Plex KR", sans-serif; color: #93a9aa; margin-left: 20px; font-variant-numeric: tabular-nums; }
+      .bar { position: absolute; left: 0; top: calc(var(--p) * 0.49); height: calc(var(--p) * 0.41); background: #4b6a70; }
+      .ratio { position: absolute; left: 0; top: calc(var(--p) * 0.49); height: calc(var(--p) * 0.41); padding: 0 0 0 18px; font: 600 calc(var(--p) * 0.41)/1 "Plex Condensed", "Plex KR", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; background: #0f1c1f; }
+      #ticker { position: absolute; left: 0; top: 1410px; width: 1080px; height: 96px; background: #1b3035; }
+      #window { position: absolute; left: 200px; top: 0; width: 880px; height: 96px; overflow: hidden; }
+      #track { position: absolute; left: 880px; top: 0; height: 96px; display: flex; align-items: center; gap: 90px; font-size: 44px; font-weight: 500; white-space: nowrap; }
+      #tag { position: absolute; left: 0; top: 0; width: 200px; height: 96px; padding-left: 80px; background: #f3c14b; color: #0f1c1f; font-size: 44px; font-weight: 700; line-height: 96px; }
+      #source { position: absolute; left: 80px; top: 1526px; font-size: 34px; font-weight: 500; line-height: 1.5; color: #93a9aa; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+      <div id="bg"></div>
+      <h1 id="intro" class="title" data-layout-allow-overlap><span>오늘 돈은</span><span>어디로 몰렸나</span></h1>
+      <h1 id="end" class="title" data-layout-allow-overlap><span id="end1"></span><span id="end2"></span></h1>
+      <p id="sub"></p>
+      <div id="clock"></div>
+      <div id="plot"><div id="even-label"></div></div>
+      <div id="ticker"><div id="window"><div id="track" data-layout-allow-overflow></div></div><div id="tag">뉴스</div></div>
+      <p id="source"></p>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        const D = window.RACE;
+        const DURATION = 15, RACE_START = 1, RACE_END = 11, TRACK = 730;
+        const $ = (id) => document.getElementById(id);
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+        const dayGap = (Date.parse(D.date) - Date.parse(D.prev)) / 864e5;
+        const PREV = dayGap === 1 ? "어제" : "지난 거래일";
+        const N = D.times.length, COUNT = D.series.length;
+        const ALL = ({ 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟" }[COUNT] || COUNT + "개") + " 종목 모두";
+        const PITCH = 704 / COUNT;
+        $("plot").style.setProperty("--p", PITCH + "px");
+        const MAX = Math.max(1.1, ...D.series.flatMap((s) => s.ratio));
+
+        // t초 시점의 값과 순위는 모두 t만으로 계산한다(어느 프레임부터 그려도 같은 결과)
+        const at = (list, u) => { const i = clamp(Math.floor(u), 0, N - 1), j = Math.min(N - 1, i + 1); return list[i] + (list[j] - list[i]) * (u - i); };
+        const pos = (t) => clamp((t - RACE_START) / (RACE_END - RACE_START), 0, 1) * (N - 1);
+        const orderAt = (u) => D.series.map((s, i) => [at(s.ratio, u), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1]);
+        const rankAt = (t, i) => { let sum = 0; const K = 12; for (let k = 0; k <= K; k++) sum += orderAt(pos(t - 0.25 + (0.5 * k) / K)).indexOf(i); return sum / (K + 1); };
+
+        const last = D.series.map((s) => ({ name: s.name, r: s.ratio[N - 1] })).sort((a, b) => b.r - a.r)[0];
+        $("end1").textContent = last.r > 1.005 ? "거래 증가 1위" : ALL;
+        $("end2").textContent = last.r > 1.005 ? last.name : PREV + "보다 한산";
+        $("sub").textContent = PREV + " 같은 시각 대비 거래대금";
+        $("even-label").style.left = TRACK / MAX + "px";
+        $("even-label").textContent = PREV + " 수준 100%";
+        const [, mo, da] = D.date.split("-").map(Number);
+        const hm = (m) => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+        $("source").textContent = `${mo}월 ${da}일 ${D.end === 930 ? "정규장 마감" : hm(D.end) + " 장중"} 기준. 자료: 네이버 증권${D.news.length ? ", 네이버 뉴스" : ""}`;
+        $("source").append(document.createElement("br"), "분봉으로 계산한 근사치이며 투자 조언이 아닙니다");
+        if (!D.news.length) $("ticker").style.display = "none";
+        for (const title of D.news) { const e = document.createElement("span"); e.textContent = title; $("track").append(e); }
+
+        const rows = D.series.map((s) => {
+          const el = (c, p) => { const e = document.createElement("div"); e.className = c; e.setAttribute("data-layout-allow-overlap", ""); p.append(e); return e; };
+          const row = el("row", $("plot")), even = el("even", row), bar = el("bar", row), ratio = el("ratio", row), name = el("name", row);
+          even.style.left = TRACK / MAX + "px";
+          const amount = document.createElement("span"); amount.className = "amount"; name.append(s.name, amount);
+          return { row, bar, ratio, amount };
+        });
+        const won = (v) => v >= 1e4 ? (v / 1e4).toFixed(2) + "조 원" : Math.round(v).toLocaleString("ko-KR") + "억 원";
+
+        function render(t) {
+          const u = pos(t), order = orderAt(u);
+          D.series.forEach((s, i) => {
+            const r = at(s.ratio, u), w = (r / MAX) * TRACK, el = rows[i];
+            el.row.style.transform = `translateY(${(rankAt(t, i) * PITCH).toFixed(2)}px)`;
+            el.row.style.zIndex = 10 - order.indexOf(i);
+            el.bar.style.width = w.toFixed(2) + "px";
+            el.bar.style.backgroundColor = order[0] === i ? "#f3c14b" : "#4b6a70";
+            el.ratio.style.transform = `translateX(${w.toFixed(2)}px)`;
+            el.ratio.textContent = Math.round(r * 100) + "%";
+            el.amount.textContent = won(at(s.amount, u));
+          });
+          $("clock").textContent = hm(D.times[Math.floor(u + 1e-6)]);
+          $("intro").style.opacity = 1 - smooth((t - RACE_END) / 0.25);
+          $("end").style.opacity = smooth((t - RACE_END - 0.25) / 0.3);
+          const p = clamp(t / DURATION, 0, 1);
+          $("track").style.transform = `translateX(calc(${(-100 * p).toFixed(4)}% - ${(880 * p).toFixed(2)}px))`;
+        }
+
+        const driver = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; render(v); } };
+        const tl = gsap.timeline({ paused: true });
+        tl.to(driver, { t: DURATION, duration: DURATION, ease: "none" }, 0);
+        render(0);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

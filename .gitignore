@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.log
+*.bak
+.hyperframes/
+.agents/
+.claude/
+skills-lock.json
+index-light.html
+# 만들 때마다 바뀌는 영상과 시세 데이터(레이스 데이터에는 기사 제목이 들어간다)
+market-video/out/
+market-video/src/market.json
+race-video/renders/
+race-video/data.js
+race-video/data.json
