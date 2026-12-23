@@ -1,0 +1,32 @@
+name: weather
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: weather
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch weather
+        env:
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+        run: python3 weather.py
+      # 기록이 쌓이지 않게 weather 브랜치에는 항상 최신 파일 하나만 둔다
+      - name: Publish to the weather branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan weather-new
+          git rm -rfq --cached .
+          git add -f weather.json
+          git commit -qm "Update weather"
+          git push -f origin HEAD:weather
