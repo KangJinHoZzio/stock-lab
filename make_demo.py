@@ -18,18 +18,39 @@ sys.dont_write_bytecode = True
 if len(sys.argv) != 2 or not re.fullmatch(r"\d{4}-\d\d-\d\d", sys.argv[1]):
     sys.exit(__doc__)
 DAY = os.environ["STOCK_LAB_DATE"] = sys.argv[1]  # 아래 import 와 영상 스크립트가 이 날짜를 쓴다
-from stock_server import CODES, VIDEOS, stock  # noqa: E402
+from stock_server import CODES, VIDEOS, news, stock  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DOCS = HERE / "docs"
 
 
-# 데모에는 기사 제목을 싣지 않고 종목별 네이버 뉴스 페이지로만 연결한다
-NEWS_LINK = """function loadNews(){
-  const s=data[newsOf=sel],a=el('a','',`네이버 증권에서 ${s.name} 뉴스 보기`);$('#newsT').textContent=s.name+' 관련 기사';
-  $('#nnote').textContent='이 데모에는 기사 목록을 싣지 않습니다. 아래 링크가 새 탭으로 열립니다.';
-  a.href='https://m.stock.naver.com/domestic/stock/'+s.code+'/news';a.target='_blank';a.rel='noopener noreferrer';$('#nlist').replaceChildren(a)}
+# 데모의 기사는 만들 때 한 번 저장한 제목, 언론사, 시각, 링크뿐이다. 본문과 사진은 싣지 않는다
+NEWS_COUNT = 7
+NEWS_JS = """let savedNews=null;
+async function loadNews(){
+  const c=newsOf=sel,s=data[c],n=$('#nnote'),L=$('#nlist');if(!s){newsOf=null;return}
+  $('#newsT').textContent=s.name+' 관련 기사';L.replaceChildren();L.scrollTop=0;n.textContent='기사를 불러오는 중';
+  const link=(t,u,m)=>{const e=el('a','',t);e.href=u;e.target='_blank';e.rel='noopener noreferrer';if(m)e.append(el('small','',m));return e};
+  const more=link(`네이버 증권에서 ${s.name} 최신 뉴스 보기`,'https://m.stock.naver.com/domestic/stock/'+c+'/news');
+  try{
+    if(!savedNews){const r=await fetch('data/news.json');if(!r.ok)throw Error();savedNews=await r.json()}
+    if(c!==newsOf||$('#news').hidden)return;
+    const d=savedNews.stocks[c],row=a=>link(a.title,a.url,`${a.press}  ${md(a.at)} ${a.at.slice(11)}`),t=savedNews.savedAt;
+    L.replaceChildren(...d.named.map(row));if(d.other.length)L.append(el('h3','','제목에 종목명이 없는 기사'),...d.other.map(row));L.append(more);
+    n.textContent=`출처: 네이버 뉴스, 각 언론사. ${+t.slice(5,7)}월 ${+t.slice(8,10)}일에 저장한 목록이며, 누르면 원문이 새 탭으로 열립니다.`;
+  }catch{if(c!==newsOf||$('#news').hidden)return;L.replaceChildren(more);n.textContent='저장한 기사 목록을 불러오지 못했습니다. 아래 링크에서 보세요.'}}
 """
+
+
+def saved_news():
+    out = {}
+    for c in CODES:
+        d = news(c)
+        named = d["named"][:NEWS_COUNT]
+        out[c] = {"named": named, "other": d["other"][:NEWS_COUNT - len(named)]}
+        if not named and not out[c]["other"]:
+            raise SystemExit(f"{CODES[c]} 기사를 받지 못했습니다")
+    return {"savedAt": time.strftime("%Y-%m-%d"), "stocks": out}
 
 
 def page(days):
@@ -39,7 +60,7 @@ def page(days):
     start = html.index("    st.textContent=ok.length?")
     html = html[:start] + f"    st.textContent={json.dumps(label, ensure_ascii=False)};" + html[html.index("\n", start):]
     start, end = html.index("async function loadNews(){"), html.index("function closeNews(){")
-    html = html[:start] + NEWS_LINK + html[end:]
+    html = html[:start] + NEWS_JS + html[end:]
     for old, new, count in [
         ("fetch('/api/stocks')", "fetch('data/stocks.json')", 1),
         ("fetch('/api/videos')", "fetch('data/videos.json')", 1),
@@ -89,6 +110,7 @@ def main():
     stocks = [stock(c) for c in CODES]
     if not all(s["final"] and s["days"][-1]["date"] == DAY for s in stocks):
         raise SystemExit(f"{DAY} 정규장 종가를 확정할 수 없습니다")
+    articles = saved_news()
     for d in ("data", "video"):
         (DOCS / d).mkdir(parents=True, exist_ok=True)
     (DOCS / ".nojekyll").touch()
@@ -96,7 +118,7 @@ def main():
         list(ex.map(render, VIDEOS))
     videos = [{"id": v, "title": VIDEOS[v][0], "exists": True, "tradedAt": f"{DAY}T15:30", "market": "CLOSE",
                "version": int(time.time())} for v in VIDEOS]
-    for name, value in (("stocks", {"stocks": stocks}), ("videos", videos)):
+    for name, value in (("stocks", {"stocks": stocks}), ("videos", videos), ("news", articles)):
         (DOCS / f"data/{name}.json").write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     days = [d["date"] for d in stocks[0]["days"]]
     (DOCS / "index.html").write_text(page(days), encoding="utf-8", newline="\n")

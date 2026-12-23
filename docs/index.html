@@ -351,10 +351,19 @@ $('#vopen').onclick=()=>$('#panel').hidden?openVideo():closeVideo();$('#vclose')
 $('#video').onerror=()=>{if($('#video').getAttribute('src'))$('#vnote').textContent='영상 파일을 재생하지 못했습니다. 다시 렌더링해 보세요.'};
 // 관련 기사: 열 때, 종목을 바꿀 때, 열려 있는 동안 5분마다 받는다. 실패하면 30초 뒤 다시 받는다
 let newsOf=null,newsTimer=0;
-function loadNews(){
-  const s=data[newsOf=sel],a=el('a','',`네이버 증권에서 ${s.name} 뉴스 보기`);$('#newsT').textContent=s.name+' 관련 기사';
-  $('#nnote').textContent='이 데모에는 기사 목록을 싣지 않습니다. 아래 링크가 새 탭으로 열립니다.';
-  a.href='https://m.stock.naver.com/domestic/stock/'+s.code+'/news';a.target='_blank';a.rel='noopener noreferrer';$('#nlist').replaceChildren(a)}
+let savedNews=null;
+async function loadNews(){
+  const c=newsOf=sel,s=data[c],n=$('#nnote'),L=$('#nlist');if(!s){newsOf=null;return}
+  $('#newsT').textContent=s.name+' 관련 기사';L.replaceChildren();L.scrollTop=0;n.textContent='기사를 불러오는 중';
+  const link=(t,u,m)=>{const e=el('a','',t);e.href=u;e.target='_blank';e.rel='noopener noreferrer';if(m)e.append(el('small','',m));return e};
+  const more=link(`네이버 증권에서 ${s.name} 최신 뉴스 보기`,'https://m.stock.naver.com/domestic/stock/'+c+'/news');
+  try{
+    if(!savedNews){const r=await fetch('data/news.json');if(!r.ok)throw Error();savedNews=await r.json()}
+    if(c!==newsOf||$('#news').hidden)return;
+    const d=savedNews.stocks[c],row=a=>link(a.title,a.url,`${a.press}  ${md(a.at)} ${a.at.slice(11)}`),t=savedNews.savedAt;
+    L.replaceChildren(...d.named.map(row));if(d.other.length)L.append(el('h3','','제목에 종목명이 없는 기사'),...d.other.map(row));L.append(more);
+    n.textContent=`출처: 네이버 뉴스, 각 언론사. ${+t.slice(5,7)}월 ${+t.slice(8,10)}일에 저장한 목록이며, 누르면 원문이 새 탭으로 열립니다.`;
+  }catch{if(c!==newsOf||$('#news').hidden)return;L.replaceChildren(more);n.textContent='저장한 기사 목록을 불러오지 못했습니다. 아래 링크에서 보세요.'}}
 function closeNews(){if($('#news').hidden)return;clearTimeout(newsTimer);newsOf=null;$('#news').hidden=true;$('#nopen').setAttribute('aria-expanded',false);$('#nopen').focus()}
 $('#nopen').onclick=()=>{if(!$('#news').hidden)return closeNews();closeVideo();closeYt();$('#nnote').before($('#ntabs'));$('#news').hidden=false;$('#nopen').setAttribute('aria-expanded',true);$('#nclose').focus();loadNews()};
 $('#nclose').onclick=closeNews;
