@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
-[hidden]{display:none!important}
+[hidden],.pop .go{display:none!important}
 body{min-height:100vh;min-height:100dvh;background:#0f1c1f;color:#e8f0ee;font:400 16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;display:flex;flex-direction:column}
 .tabs{display:flex;align-self:center;margin:16px 20px 0;border:1px solid #294047;border-radius:4px;overflow:hidden}
 .tabs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:9px 20px;color:#93a9aa;font-weight:600}
@@ -66,6 +66,8 @@ const now=()=>names.includes(location.hash.slice(1))?location.hash.slice(1):'int
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{history.replaceState(null,'',b.dataset.t==='intro'?location.pathname+location.search:'#'+b.dataset.t);show(b.dataset.t)};
 addEventListener('hashchange',()=>{show(now());scrollTo(0,0)});
 show(now());
+// 시세 화면의 팝업 안에서는 Esc를 바깥 화면에 알려 닫는다
+if(self!==top){document.documentElement.classList.add('pop');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)parent.postMessage('intro-close','*')})}
 </script>
 </body>
 </html>

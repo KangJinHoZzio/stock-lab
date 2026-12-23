@@ -121,11 +121,17 @@ svg text.tag{font-weight:600;fill:var(--base)}
  #day{flex:none;height:380px}.low.five{border-right:0}}
 @media(max-width:480px){#price{font-size:42px}#delta{font-size:18px}dl{grid-template-columns:repeat(2,auto)}
  .row{grid-template-columns:minmax(0,1fr) 60px auto;padding:7px 16px;min-height:64px}.bar,#main,.low,footer{padding-left:16px;padding-right:16px}}
+#idlg{width:min(1180px,calc(100vw - 48px));height:min(840px,calc(100dvh - 48px));max-width:none;max-height:none;padding:0;border:1px solid var(--rule);border-radius:8px;background:var(--base);overflow:hidden}
+#idlg::backdrop{background:rgba(4,9,10,.78)}#idlg iframe{display:block;width:100%;height:100%;border:0}
+#iclose{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:14px;right:20px;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--raised);color:var(--ink);display:grid;place-items:center}
+#iclose svg{width:18px;height:18px}#iclose:hover{background:var(--rule)}#iclose:focus-visible{outline:2px solid var(--now);outline-offset:2px}html:has(#idlg[open]){overflow:hidden}
+@media(max-width:600px){#idlg{width:100vw;height:100dvh;border:0;border-radius:0}#iclose{right:12px}}
 </style>
 </head>
 <body>
 <div class="desk">
-<header class="bar"><h1>주요 종목 시세</h1><a class="btn" href="intro.html">소개 영상</a><p id="wx" class="num" hidden></p><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
+<dialog id="idlg" aria-label="소개 영상"><button id="iclose" type="button" aria-label="닫기" autofocus><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></dialog>
+<header class="bar"><h1>주요 종목 시세</h1><a id="iopen" class="btn" href="intro.html">소개 영상</a><p id="wx" class="num" hidden></p><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
 <nav id="board" aria-label="종목 선택"></nav>
 <main id="main">
  <div class="head"><div><h2 id="name"></h2><div class="big num"><span id="price"></span><span id="delta"></span></div></div><dl id="stats"></dl></div>
@@ -443,6 +449,15 @@ function closeYt(){if($('#yt').hidden)return;ytOf=null;ytP=null;$('#yplay').repl
 $('#yopen').onclick=()=>{if(!$('#yt').hidden)return closeYt();closeVideo();closeNews();$('#ynote').before($('#ntabs'));$('#yt').hidden=false;$('#yopen').setAttribute('aria-expanded',true);$('#yclose').focus();loadYt();
   Promise.reject().then(d=>{ytKey=d.enabled;if(ytKey){$('#yurl').placeholder='영상 주소 또는 검색어';$('#yurl').setAttribute('aria-label','YouTube 영상 주소 또는 검색어')}}).catch(()=>{})};
 $('#yclose').onclick=closeYt;
+// 소개 영상은 팝업으로 연다. 새 탭으로 열기와 주소 직접 접속은 링크 그대로 동작한다
+const idlg=$('#idlg');
+$('#iopen').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!idlg.showModal)return;e.preventDefault();
+  const f=el('iframe');f.title='소개 영상';f.allow='autoplay; fullscreen';f.src=e.currentTarget.href;idlg.append(f);idlg.showModal()};
+$('#iclose').onclick=()=>idlg.close();
+idlg.onclick=e=>{if(e.target===idlg)idlg.close()};
+idlg.onclose=()=>idlg.querySelector('iframe')?.remove(); // 닫으면 영상도 멈춘다
+idlg.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+addEventListener('message',e=>{if(e.data==='intro-close'&&e.source===idlg.querySelector('iframe')?.contentWindow)idlg.close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews();closeYt()}});
 addEventListener('resize',()=>{hover=null;paint()});
 // 날씨: GitHub Actions(weather.yml)가 1시간마다 저장한 파일을 읽는다. 없거나 6시간이 지났으면 숨긴다
