@@ -86,6 +86,11 @@ background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px
 #vnote,#nnote{color:var(--ink2);font-size:13px}
 @media(prefers-reduced-motion:no-preference){#news{animation:slide .2s ease-out}}
 @keyframes slide{from{transform:translateX(100%)}}
+#ntabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ntabs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:5px 10px;border:1px solid var(--rule);border-radius:4px;font-size:14px;font-weight:500;white-space:nowrap}
+#ntabs button:hover{background:#15272b}#ntabs button[aria-pressed=true]{background:var(--raised);box-shadow:inset 0 -3px var(--now)}
+#ntabs button:focus-visible{outline:2px solid var(--now);outline-offset:1px}
+#ntabs small{display:block;font-size:13px}
 #nlist{flex:1;min-height:0;overflow-y:auto;margin:0 -16px -16px;border-top:1px solid var(--rule)}
 #nlist h3{margin:0;padding:16px 16px 6px;font-size:13px;font-weight:500;color:var(--ink2)}
 #nlist a{display:block;padding:11px 16px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:15px;overflow-wrap:anywhere}
@@ -126,6 +131,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </aside>
 <aside id="news" class="side" aria-labelledby="newsT" hidden>
  <header><h2 id="newsT">관련 기사</h2><button id="nclose" class="btn" type="button">닫기</button></header>
+ <div id="ntabs" role="group" aria-label="기사를 볼 종목"></div>
  <p id="nnote" role="status"></p>
  <div id="nlist"></div>
 </aside>
@@ -220,16 +226,17 @@ function flash(n){n.classList.remove('flash');void n.offsetWidth;n.classList.add
 function row(s){
   if(!rows[s.code]){const b=el('button','row'),n=el('span'),sp=el('span','spark'),q=el('span','quote num');b.type='button';
     n.append(el('strong','',s.name),el('small','num',s.code));const p=el('div','p'),d=el('div','d');q.append(p,d);b.append(n,sp,q);
-    b.onclick=()=>{sel=s.code;history.replaceState(null,'','#'+sel);hover=null;paint()};$('#board').append(b);order.push(s.code);rows[s.code]={b,sp,p,d,sub:n.lastChild}}
+    const go=()=>{sel=s.code;history.replaceState(null,'','#'+sel);hover=null;paint()},t=el('button','',s.name),tr=el('small','num');t.type='button';t.append(tr);
+    b.onclick=t.onclick=go;$('#board').append(b);$('#ntabs').append(t);order.push(s.code);rows[s.code]={b,sp,p,d,t,tr,sub:n.lastChild}}
   const r=rows[s.code];r.sub.textContent=s.error?'조회 실패':s.code;r.b.title=s.error||'';
   if(s.error)return;
   const old=data[s.code];data[s.code]=s;r.p.textContent=fmt(s.price);
-  r.d.textContent=`${arrow(s.change)} ${fmt(Math.abs(s.change))} ${pct(s.rate)}`;r.d.className='d '+cls(s.change);
+  r.d.textContent=`${arrow(s.change)} ${fmt(Math.abs(s.change))} ${pct(s.rate)}`;r.d.className='d '+cls(s.change);r.tr.textContent=pct(s.rate);r.tr.className='num '+cls(s.change);
   if(old&&old.price!==s.price)flash(r.p)}
 
 function paint(){
   const all=order.map(c=>data[c]).filter(Boolean);if(!all.length)return;if(!data[sel])sel=all[0].code;const s=data[sel];
-  for(const c in rows){rows[c].b.setAttribute('aria-pressed',c===sel);if(data[c])spark(rows[c].sp,data[c])}
+  for(const c in rows){rows[c].b.setAttribute('aria-pressed',c===sel);rows[c].t.setAttribute('aria-pressed',c===sel);if(data[c])spark(rows[c].sp,data[c])}
   $('#name').textContent=s.name;$('#price').textContent=fmt(s.price);
   $('#delta').textContent=`${arrow(s.change)} ${fmt(Math.abs(s.change))}  ${pct(s.rate)}`;$('#delta').className=cls(s.change);
   $('#stats').replaceChildren(...[['시가',s.open],['고가',s.high],['전일 종가',s.prevClose],['거래량',s.volume],['저가',s.low]].map(([k,v])=>{
