@@ -65,6 +65,7 @@ def page(days):
         ("fetch('/api/stocks')", "fetch('data/stocks.json')", 1),
         ("fetch('/api/videos')", "fetch('data/videos.json')", 1),
         ("`/video/${vid}.mp4", "`video/${vid}.mp4", 1),
+        ('href="https://kangjinhozzio.github.io/stock-lab/intro.html"', 'href="intro.html"', 1),
         ("\n  setTimeout(poll,POLL)}", "}", 1),
         ("const POLL=7000,$=", "const $=", 1),
         ("갱신이 멈췄습니다(", "시세를 불러오지 못했습니다(", 1),

@@ -20,6 +20,7 @@ h2{font-size:14px;font-weight:500;color:var(--ink2)}
 .desk{display:grid;grid-template-columns:372px minmax(0,1fr);grid-template-rows:auto minmax(500px,1fr) auto auto;min-height:100vh}
 .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:10px 20px;border-bottom:1px solid var(--rule)}
 #wx{font-size:14px;font-weight:500}#wx[hidden]{display:none}#wx span{color:var(--ink2);font-size:13px;font-weight:400;margin-left:10px}
+a.btn{color:inherit;text-decoration:none}
 #status{color:var(--ink2);font-size:13px;margin-left:auto}#status.bad{color:var(--now)}
 #board{border-right:1px solid var(--rule);display:grid;grid-auto-rows:1fr}
 .row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 88px auto;gap:0 12px;align-items:center;
@@ -111,7 +112,7 @@ background:var(--base);border-left:1px solid var(--rule);box-shadow:-16px 0 32px
 #yt[hidden],#yplay:empty,#ylink[hidden]{display:none}
 @media(max-height:760px){#yt{overflow-y:auto}#ylist{flex:none;overflow:visible}}
 #panel video{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top}
-@media(max-width:600px){.side{width:100%;border-left:0}#vopen{margin-left:auto}#status,#wx{order:1;width:100%;margin:0}#wx .more{display:none}}
+@media(max-width:600px){.side{width:100%;border-left:0}.bar::after{content:"";width:100%}.bar .btn[aria-expanded]{order:1}#status,#wx{order:2;width:100%;margin:0}#wx .more{display:none}}
 svg{display:block;width:100%;height:100%}
 svg text{font:13px var(--num);font-variant-numeric:tabular-nums;fill:var(--ink2)}
 svg text.tag{font-weight:600;fill:var(--base)}
@@ -124,7 +125,7 @@ svg text.tag{font-weight:600;fill:var(--base)}
 </head>
 <body>
 <div class="desk">
-<header class="bar"><h1>주요 종목 시세</h1><p id="wx" class="num" hidden></p><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
+<header class="bar"><h1>주요 종목 시세</h1><a class="btn" href="intro.html">소개 영상</a><p id="wx" class="num" hidden></p><p id="status" role="status">시세를 불러오는 중</p><button id="vopen" class="btn" type="button" aria-expanded="false" aria-controls="panel">시황 영상</button><button id="nopen" class="btn" type="button" aria-expanded="false" aria-controls="news">관련 기사</button><button id="yopen" class="btn" type="button" aria-expanded="false" aria-controls="yt">공식 영상</button></header>
 <nav id="board" aria-label="종목 선택"></nav>
 <main id="main">
  <div class="head"><div><h2 id="name"></h2><div class="big num"><span id="price"></span><span id="delta"></span></div></div><dl id="stats"></dl></div>
