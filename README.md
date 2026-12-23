@@ -6,6 +6,7 @@
 
 - 시세 화면: https://kangjinhozzio.github.io/stock-lab/
 - 소개 영상(15초): https://kangjinhozzio.github.io/stock-lab/intro.html
+- 둘러보기 영상(46초): https://kangjinhozzio.github.io/stock-lab/intro.html#tour
 
 휴대폰 카메라로 QR 코드를 비추면 바로 열립니다.
 
@@ -62,6 +63,7 @@ cd ../race-video && npm install
 - `market-video/`: 시황 요약(약 39초, Remotion)
 - `race-video/`: 거래대금 레이스(15초, HyperFrames)
 - `intro-video/`: 서비스 소개(15초, 세로, HyperFrames). 완성본은 `docs/video/intro.mp4`, 보는 화면은 `docs/intro.html`입니다. 12월 23일 데이터로 고정되어 있어 위 명령으로 갱신되지 않습니다
+- `tour-video/`: 기능 둘러보기(46초, 가로, HyperFrames). 완성본은 `docs/video/tour.mp4`입니다. 화면이 바뀌면 `capture.mjs`로 다시 찍은 뒤 렌더링합니다. 기사 제목과 YouTube 화면은 찍을 때 가립니다
 
 ## 데이터
 

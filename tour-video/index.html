@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>주요 종목 시세 둘러보기</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Plex KR";font-weight:500;src:url("assets/fonts/IBMPlexSansKR-Medium.ttf")}
+@font-face{font-family:"Plex KR";font-weight:700;src:url("assets/fonts/IBMPlexSansKR-Bold.ttf")}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#091315}
+#root{position:relative;width:100%;height:100%;overflow:hidden;background:#091315;color:#e8f0ee;font-family:"Plex KR";font-weight:500}
+#win{position:absolute;left:160px;top:28px;width:1600px;height:900px;overflow:hidden;border-radius:10px;background:#0f1c1f}
+#edge{position:absolute;left:158px;top:26px;width:1604px;height:904px;border:2px solid #294047;border-radius:12px;z-index:6}
+#dim{position:absolute;inset:0}
+#cam{position:absolute;left:0;top:0;width:1600px;height:1467px;transform-origin:0 0}
+.page{position:absolute;left:0;top:0;width:1600px;height:1467px;display:block}
+.side{position:absolute;left:1220px;top:0;width:380px;height:900px;box-shadow:-12px 0 32px rgba(0,0,0,.45)}
+.side img{display:block;width:380px;height:900px}
+.side video{position:absolute;left:17px;top:142.3px;width:347px;height:741.7px;object-fit:contain}
+#cur{position:absolute;left:0;top:0;width:30px;height:36px;z-index:9}
+#ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border:4px solid #f3c14b;border-radius:50%;z-index:8}
+#title,#end{position:absolute;left:96px;top:300px;width:1300px}
+#title h1,#end h1{font-size:120px;line-height:1.2;font-weight:700;letter-spacing:-.04em;white-space:nowrap}
+#title p,#end p{margin-top:20px;font-size:46px;line-height:1.4;color:#f3c14b;font-weight:700}
+#end p{display:inline-block;color:#e8f0ee;border-bottom:5px solid #f3c14b}
+.cap{position:absolute;left:160px;top:952px;height:76px;display:flex;align-items:center;gap:24px;white-space:nowrap}
+.cap b{width:56px;height:56px;border-radius:50%;background:#f3c14b;color:#0f1c1f;font-size:34px;line-height:56px;text-align:center;font-weight:700}
+.cap span{font-size:50px;line-height:76px;font-weight:700;letter-spacing:-.03em}
+.note{position:absolute;right:160px;top:971px;font-size:28px;line-height:38px;color:#93a9aa;white-space:nowrap}
+#prog{position:absolute;left:160px;top:1044px;width:1600px;height:6px;display:flex;gap:10px}
+#prog i{display:block;flex:1;height:6px;background:#294047;border-radius:3px;overflow:hidden}
+#prog i u{display:block;width:100%;height:6px;background:#f3c14b;transform-origin:left}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="46" data-width="1920" data-height="1080">
+  <div id="win" data-layout-allow-overflow>
+    <div id="dim">
+      <div id="cam" data-layout-allow-overflow>
+        <img class="page" id="p1" src="assets/p-samsung.jpg" alt="">
+        <img class="page" id="p2" src="assets/p-hynix.jpg" alt="">
+        <img class="page" id="p3" src="assets/p-hynix-line.jpg" alt="">
+        <div class="side" id="market"><img src="assets/s-market.jpg" alt=""><img id="race-bg" src="assets/s-race.jpg" alt="" style="position:absolute;left:0;top:0">
+          <video id="v-market" class="clip" src="assets/market-clip.mp4" muted playsinline data-start="28.1" data-duration="3.5" data-track-index="1"></video>
+          <video id="v-race" class="clip" src="assets/race-clip.mp4" muted playsinline data-start="31.6" data-duration="3.4" data-track-index="1"></video>
+        </div>
+        <div class="side" id="news"><img src="assets/s-news.jpg" alt=""></div>
+        <div class="side" id="yt"><img src="assets/s-yt.jpg" alt=""></div>
+        <div id="ring"></div>
+        <svg id="cur" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 2v26l7-6 5 11 5-2-5-11h9z" fill="#fff" stroke="#0f1c1f" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div id="title" class="clip" data-start="0" data-duration="4" data-track-index="2"><div id="title-in"><h1>주요 종목 시세 둘러보기</h1><p>여섯 가지 기능을 차례로 눌러 봅니다</p></div></div>
+    <div id="end" class="clip" data-start="42.6" data-duration="3.4" data-track-index="2"><div id="end-in"><h1>이제 직접 눌러 보세요</h1><p>kangjinhozzio.github.io/stock-lab</p></div></div>
+  </div>
+  <div id="edge"></div>
+
+  <div id="c1" class="cap clip" data-start="4" data-duration="7" data-track-index="3"><b>1</b><span>종목을 누르면 차트가 바뀝니다</span></div>
+  <div id="c2" class="cap clip" data-start="11" data-duration="7" data-track-index="3"><b>2</b><span>5분봉과 1분 선을 바꿔 봅니다</span></div>
+  <div id="c3" class="cap clip" data-start="18" data-duration="5.2" data-track-index="3"><b>3</b><span>아래로 내리면 5거래일을 비교합니다</span></div>
+  <div id="c3b" class="cap clip" data-start="23.2" data-duration="3.6" data-track-index="3"><b>3</b><span>일별 거래대금도 종목별로 봅니다</span></div>
+  <div id="c4" class="cap clip" data-start="26.8" data-duration="4.8" data-track-index="3"><b>4</b><span>그날 시황을 영상으로 봅니다</span></div>
+  <div id="c4b" class="cap clip" data-start="31.6" data-duration="3" data-track-index="3"><b>4</b><span>거래대금 순위 변화는 레이스로</span></div>
+  <div id="c5" class="cap clip" data-start="34.6" data-duration="4" data-track-index="3"><b>5</b><span>관련 기사를 누르면 원문이 열립니다</span></div>
+  <div id="c6" class="cap clip" data-start="38.6" data-duration="4" data-track-index="3"><b>6</b><span>기업 공식 유튜브 영상도 봅니다</span></div>
+
+  <div id="n1" class="note clip" data-start="0" data-duration="35.4" data-track-index="4">12월 23일 마감 기준 데모 데이터</div>
+  <div id="n2" class="note clip" data-start="35.4" data-duration="3.2" data-track-index="4">영상에서는 기사 제목을 가렸습니다</div>
+  <div id="n3" class="note clip" data-start="38.6" data-duration="4" data-track-index="4">영상에서는 유튜브 화면을 가렸습니다</div>
+  <div id="n4" class="note clip" data-start="42.6" data-duration="3.4" data-track-index="4">12월 23일 마감 기준 데모 데이터</div>
+  <div id="prog"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+</div>
+<script>
+const tl=gsap.timeline({paused:true}),q=s=>document.querySelector(s);
+// 화면 이동: 페이지 좌표 (cx, cy)를 창 가운데로, 페이지 밖은 보이지 않게 막는다
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const view=(z,cx,cy)=>({scale:z,x:cl(800-cx*z,1600-1600*z,0),y:cl(450-cy*z,900-1467*z,0)});
+let at=view(1,800,450);
+const cam=(t,d,z,cx,cy,ease="power2.inOut")=>{const to=view(z,cx,cy);tl.fromTo("#cam",{...at},{...to,duration:d,ease,immediateRender:t===0},t);at=to};
+let cp={x:900,y:620};
+const move=(t,d,x,y)=>{tl.fromTo("#cur",{...cp},{x,y,duration:d,ease:"power3.inOut",immediateRender:false},t);cp={x,y}};
+const click=t=>{const{x,y}=cp;tl.set("#ring",{x,y},t);tl.fromTo("#ring",{scale:.35,opacity:1},{scale:1.15,opacity:0,duration:.45,ease:"power2.out",immediateRender:false},t);
+ tl.to("#cur",{scale:.84,duration:.08,ease:"power2.out"},t-.08);tl.to("#cur",{scale:1,duration:.16,ease:"power2.out"},t)};
+gsap.set("#cur",{x:cp.x,y:cp.y,opacity:0,transformOrigin:"3px 2px"});gsap.set("#ring",{opacity:0});
+gsap.set(["#p2","#p3","#race-bg"],{opacity:0});gsap.set(["#market","#news","#yt"],{x:420});
+const open=(id,t)=>tl.fromTo(id,{x:420},{x:0,duration:.4,ease:"power3.out",immediateRender:false},t),shut=(id,t)=>tl.to(id,{x:420,duration:.25,ease:"power3.in"},t);
+
+// 시작
+gsap.set("#dim",{filter:"brightness(0.3)"});
+tl.fromTo("#title p",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.25},.5);
+tl.to("#title-in",{opacity:0,filter:"blur(8px)",duration:.25,ease:"power2.in"},3.5);
+tl.to("#dim",{filter:"brightness(1)",duration:.6,ease:"power2.inOut"},3.55);
+// 1 종목 선택
+cam(3.8,1.1,1.8,430,260);
+tl.to("#cur",{opacity:1,duration:.2},4.6);
+move(5,.9,210,186);click(6.3);tl.set("#p2",{opacity:1},6.34);
+cam(7.4,1.1,1,800,450);
+// 2 차트
+cam(11,1,1.9,800,330);move(11.6,.9,488,183);click(13);tl.set("#p3",{opacity:1},13.04);
+cam(14.1,1.1,1.28,990,300);
+// 3 비교
+tl.to("#cur",{opacity:0,duration:.2},17.8);
+cam(18,1.2,1.28,990,700);cam(20.6,1.1,1,800,1017);
+cam(23.1,1,1.75,457,1330);cam(24.5,1.7,1.75,1143,1330);
+// 4 시황 영상
+cam(26.6,1,1,800,450);cp={x:1180,y:240};tl.set("#cur",{...cp},27);tl.to("#cur",{opacity:1,duration:.2},27.05);
+move(27.1,.75,1334,30);click(28);open("#market",28.05);
+cam(28.5,.9,1.28,1500,350);
+move(30.4,.8,1380,70);click(31.55);tl.set("#race-bg",{opacity:1},31.6);
+cam(32,.9,1.28,1500,560);cam(33.7,.7,1.28,1500,350);
+move(33.8,.65,1556,28);click(34.7);shut("#market",34.75);
+// 5 관련 기사
+move(34.95,.4,1437,30);click(35.45);open("#news",35.5);
+cam(35.9,.9,1.6,1500,282);move(36.5,.7,1370,240);
+cam(38.1,.6,1.28,1500,350);move(38.1,.6,1556,28);click(38.8);shut("#news",38.85);
+// 6 공식 영상
+move(39,.4,1540,30);click(39.5);open("#yt",39.55);
+cam(39.9,.9,1.6,1500,330);move(40.4,.8,1395,300);
+// 끝
+cam(42.2,.9,1,800,450);tl.to("#cur",{opacity:0,duration:.15},42.2);shut("#yt",42.25);
+tl.to("#dim",{filter:"brightness(0.3)",duration:.5,ease:"power2.inOut"},42.4);
+tl.fromTo("#end h1",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.25},42.7);
+tl.fromTo("#end p",{clipPath:"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:.5,ease:"power4.out"},43);
+// 자막과 진행 막대
+[["#c1",4,7],["#c2",11,7],["#c3",18,5.2],["#c3b",23.2,3.6],["#c4",26.8,4.8],["#c4b",31.6,3],["#c5",34.6,4],["#c6",38.6,4]].forEach(([id,t,d])=>{
+ tl.fromTo(id+" span",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.18},t+.03);tl.to(id+" span",{opacity:0,duration:.12},t+d-.14)});
+[[4,7],[11,7],[18,8.8],[26.8,7.8],[34.6,4],[38.6,4]].forEach(([t,d],i)=>tl.fromTo(document.querySelectorAll("#prog u")[i],{scaleX:0},{scaleX:1,duration:d,ease:"none"},t));
+window.__timelines["main"]=tl;
+</script>
+</body>
+</html>

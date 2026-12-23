@@ -4,19 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>주요 종목 시세 소개 영상</title>
-<meta name="description" content="시세부터 뉴스까지, 주요 종목을 한 화면에서. 15초 소개 영상">
+<meta name="description" content="시세부터 뉴스까지, 주요 종목을 한 화면에서. 15초 소개 영상과 46초 둘러보기 영상">
 <meta property="og:title" content="주요 종목 시세 소개 영상">
 <meta property="og:description" content="시세부터 뉴스까지, 주요 종목을 한 화면에서">
 <meta property="og:image" content="https://kangjinhozzio.github.io/stock-lab/video/intro.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;min-height:100dvh;background:#0f1c1f;color:#e8f0ee;font:400 16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;display:flex;flex-wrap:wrap;gap:32px 56px;align-items:center;justify-content:center;padding:24px 20px}
-video{display:block;width:min(100%,calc((100dvh - 48px)*.5625),484px);height:auto;aspect-ratio:9/16;border:1px solid #294047;background:#0f1c1f}
-main{max-width:340px}
+[hidden]{display:none!important}
+body{min-height:100vh;min-height:100dvh;background:#0f1c1f;color:#e8f0ee;font:400 16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;display:flex;flex-direction:column}
+.tabs{display:flex;align-self:center;margin:16px 20px 0;border:1px solid #294047;border-radius:4px;overflow:hidden}
+.tabs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:9px 20px;color:#93a9aa;font-weight:600}
+.tabs button:hover{background:#15272b}
+.tabs button[aria-pressed=true]{background:#1b3035;color:#e8f0ee;box-shadow:inset 0 -3px #f3c14b}
+.tabs button:focus-visible{outline:2px solid #f3c14b;outline-offset:-2px}
+section{flex:1;display:flex;align-items:center;justify-content:center;gap:24px 56px;padding:16px 20px 24px}
+#intro{flex-wrap:wrap}
+#tour{flex-direction:column}
+video{display:block;height:auto;border:1px solid #294047;background:#0f1c1f}
+#intro video{width:min(100%,calc((100dvh - 100px)*.5625),484px);aspect-ratio:9/16}
+#tour video{width:min(100%,calc((100dvh - 290px)*1.7778),1280px);min-width:min(100%,560px);aspect-ratio:16/9}
+.text{max-width:340px}
+#tour .text{max-width:none;width:min(100%,760px);text-align:center}
 h1{font-size:28px;line-height:1.35;font-weight:600;word-break:keep-all}
+#tour h1{font-size:24px}
 p{margin-top:12px;color:#93a9aa;word-break:keep-all}
+#tour p{margin-top:6px}
 nav{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px}
+#tour nav{margin-top:16px;justify-content:center}
 a{color:#e8f0ee;text-decoration:none;border:1px solid #294047;border-radius:4px;padding:10px 16px}
 a:hover{background:#1b3035}
 a:focus-visible{outline:2px solid #f3c14b;outline-offset:2px}
@@ -24,11 +39,33 @@ a.go{background:#f3c14b;border-color:#f3c14b;color:#0f1c1f;font-weight:600}
 </style>
 </head>
 <body>
-<video src="video/intro.mp4" poster="video/intro.jpg" controls autoplay muted loop playsinline aria-label="주요 종목 시세 15초 소개 영상, 소리 없음"></video>
-<main>
+<div class="tabs" role="group" aria-label="영상 종류"><button type="button" data-t="intro" aria-pressed="true">15초 소개</button><button type="button" data-t="tour" aria-pressed="false">둘러보기</button></div>
+<section id="intro">
+<video src="video/intro.mp4" poster="video/intro.jpg" controls muted loop playsinline preload="none" aria-label="주요 종목 시세 15초 소개 영상, 소리 없음"></video>
+<div class="text">
 <h1>시세부터 뉴스까지, 주요 종목을 한 화면에서</h1>
 <p>15초 소개 영상입니다. 소리는 없습니다. 시세는 12월 23일 정규장 마감 기준 데모 데이터이며 실시간이 아닙니다.</p>
 <nav><a class="go" href="./">시세 화면 열기</a><a href="video/intro.mp4" download="stock-intro.mp4">영상 내려받기</a></nav>
-</main>
+</div>
+</section>
+<section id="tour" hidden>
+<video src="video/tour.mp4" poster="video/tour.jpg" controls muted playsinline preload="none" aria-label="주요 종목 시세 둘러보기 영상 46초, 소리 없음"></video>
+<div class="text">
+<h1>여섯 가지 기능을 차례로 눌러 봅니다</h1>
+<p>46초 둘러보기 영상입니다. 소리는 없습니다. 기사 제목과 유튜브 화면은 영상에서 가렸습니다.</p>
+<nav><a class="go" href="./">시세 화면 열기</a><a href="video/tour.mp4" download="stock-tour.mp4">영상 내려받기</a></nav>
+</div>
+</section>
+<script>
+// 주소 끝에 #tour 를 붙이면 둘러보기부터 연다
+const names=['intro','tour'];
+function show(t){
+  for(const n of names){const s=document.getElementById(n),v=s.querySelector('video');s.hidden=n!==t;if(n===t)v.play().catch(()=>{});else v.pause()}
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.t===t)}
+const now=()=>names.includes(location.hash.slice(1))?location.hash.slice(1):'intro';
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{history.replaceState(null,'',b.dataset.t==='intro'?location.pathname+location.search:'#'+b.dataset.t);show(b.dataset.t)};
+addEventListener('hashchange',()=>{show(now());scrollTo(0,0)});
+show(now());
+</script>
 </body>
 </html>
