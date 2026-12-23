@@ -55,8 +55,9 @@ def saved_news():
 
 def page(days):
     html = (HERE / "index.html").read_text(encoding="utf-8")
-    first, last = (f"{int(d[5:7])}월 {int(d[8:])}일" for d in (days[0], days[-1]))
-    label = f"데모: {first}~{last} 데이터, {last} 정규장 마감 기준. 실시간 아님"
+    (m1, d1), (m2, d2) = ((int(d[5:7]), int(d[8:])) for d in (days[0], days[-1]))
+    month = "" if m1 == m2 else f"{m2}월 "
+    label = f"데모: {m1}월 {d1}일~{month}{d2}일, {m2}/{d2} 정규장 마감 기준. 실시간 X"
     start = html.index("    st.textContent=ok.length?")
     html = html[:start] + f"    st.textContent={json.dumps(label, ensure_ascii=False)};" + html[html.index("\n", start):]
     start, end = html.index("async function loadNews(){"), html.index("function closeNews(){")

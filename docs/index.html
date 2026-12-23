@@ -324,10 +324,10 @@ function compare(all,dates,open){
 
 async function poll(){
   const st=$('#status');
-  try{const r=await fetch('data/stocks.json?v=1798014516');if(!r.ok)throw Error('HTTP '+r.status);
+  try{const r=await fetch('data/stocks.json?v=1798014770');if(!r.ok)throw Error('HTTP '+r.status);
     const {stocks}=await r.json();stocks.forEach(row);paint();
     const ok=stocks.filter(s=>!s.error),bad=stocks.length-ok.length;st.className=bad?'bad':'';
-    st.textContent="데모: 12월 17일~12월 23일 데이터, 12월 23일 정규장 마감 기준. 실시간 아님";
+    st.textContent="데모: 12월 17일~23일, 12/23 정규장 마감 기준. 실시간 X";
   }catch(e){st.className='bad';st.textContent=`시세를 불러오지 못했습니다(${e.message}). 페이지를 새로고침해 보세요.`}}
 document.querySelectorAll('.modes [data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;try{localStorage.chartMode=mode}catch{}hover=null;$('#day')._i=null;paint()});
 // 시황 영상: 패널을 열면 바로 재생하고, 닫으면 멈춘다
@@ -335,7 +335,7 @@ let videos=[],vid='market';
 async function openVideo(){
   const v=$('#video'),n=$('#vnote');closeNews();closeYt();$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
   try{
-    const r=await fetch('data/videos.json?v=1798014516');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
+    const r=await fetch('data/videos.json?v=1798014770');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
   }catch(e){v.pause();v.hidden=true;n.textContent=`영상을 불러오지 못했습니다(${e.message}). 페이지를 새로고침해 보세요.`}}
 function showVideo(){
   const v=$('#video'),n=$('#vnote'),i=videos.find(x=>x.id===vid);
@@ -360,7 +360,7 @@ async function loadNews(){
   const link=(t,u,m)=>{const e=el('a','',t);e.href=u;e.target='_blank';e.rel='noopener noreferrer';if(m)e.append(el('small','',m));return e};
   const more=link(`네이버 증권에서 ${s.name} 최신 뉴스 보기`,'https://m.stock.naver.com/domestic/stock/'+c+'/news');
   try{
-    if(!savedNews){const r=await fetch('data/news.json?v=1798014516');if(!r.ok)throw Error();savedNews=await r.json()}
+    if(!savedNews){const r=await fetch('data/news.json?v=1798014770');if(!r.ok)throw Error();savedNews=await r.json()}
     if(c!==newsOf||$('#news').hidden)return;
     const d=savedNews.stocks[c],row=a=>link(a.title,a.url,`${a.press}  ${md(a.at)} ${a.at.slice(11)}`),t=savedNews.savedAt;
     L.replaceChildren(...d.named.map(row));if(d.other.length)L.append(el('h3','','제목에 종목명이 없는 기사'),...d.other.map(row));L.append(more);
