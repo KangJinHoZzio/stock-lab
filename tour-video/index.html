@@ -22,6 +22,9 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#091315}
 #cur{position:absolute;left:0;top:0;width:30px;height:36px;z-index:9}
 #ring{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border:4px solid #f3c14b;border-radius:50%;z-index:8}
 #title,#end{position:absolute;left:96px;top:300px;width:1300px}
+#qr{position:absolute;left:1094px;top:-58px;width:340px;text-align:center}
+#qr img{display:block;width:340px;height:340px;border-radius:12px}
+#qr span{display:block;margin-top:14px;font-size:30px;line-height:40px;font-weight:700}
 #title h1,#end h1{font-size:120px;line-height:1.2;font-weight:700;letter-spacing:-.04em;white-space:nowrap}
 #title p,#end p{margin-top:20px;font-size:46px;line-height:1.4;color:#f3c14b;font-weight:700}
 #end p{display:inline-block;color:#e8f0ee;border-bottom:5px solid #f3c14b}
@@ -35,7 +38,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#091315}
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="46" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1920" data-height="1080">
   <div id="win" data-layout-allow-overflow>
     <div id="dim">
       <div id="cam" data-layout-allow-overflow>
@@ -53,7 +56,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#091315}
       </div>
     </div>
     <div id="title" class="clip" data-start="0" data-duration="4" data-track-index="2"><div id="title-in"><h1>주요 종목 시세 둘러보기</h1><p>여섯 가지 기능을 차례로 눌러 봅니다</p></div></div>
-    <div id="end" class="clip" data-start="42.6" data-duration="3.4" data-track-index="2"><div id="end-in"><h1>이제 직접 눌러 보세요</h1><p>kangjinhozzio.github.io/stock-lab</p></div></div>
+    <div id="end" class="clip" data-start="42.6" data-duration="5.4" data-track-index="2"><div id="end-in"><h1>이제 직접 눌러 보세요</h1><p>kangjinhozzio.github.io/stock-lab</p><div id="qr"><img src="assets/qr.png" alt="시세 화면 접속 QR 코드"><span>휴대폰으로 찍어 보세요</span></div></div></div>
   </div>
   <div id="edge"></div>
 
@@ -69,7 +72,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#091315}
   <div id="n1" class="note clip" data-start="0" data-duration="35.4" data-track-index="4">12월 23일 마감 기준 데모 데이터</div>
   <div id="n2" class="note clip" data-start="35.4" data-duration="3.2" data-track-index="4">영상에서는 기사 제목을 가렸습니다</div>
   <div id="n3" class="note clip" data-start="38.6" data-duration="4" data-track-index="4">영상에서는 유튜브 화면을 가렸습니다</div>
-  <div id="n4" class="note clip" data-start="42.6" data-duration="3.4" data-track-index="4">12월 23일 마감 기준 데모 데이터</div>
+  <div id="n4" class="note clip" data-start="42.6" data-duration="5.4" data-track-index="4">12월 23일 마감 기준 데모 데이터</div>
   <div id="prog"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
 </div>
 <script>
@@ -123,6 +126,7 @@ cam(42.2,.9,1,800,450);tl.to("#cur",{opacity:0,duration:.15},42.2);shut("#yt",42
 tl.to("#dim",{filter:"brightness(0.3)",duration:.5,ease:"power2.inOut"},42.4);
 tl.fromTo("#end h1",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.25},42.7);
 tl.fromTo("#end p",{clipPath:"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:.5,ease:"power4.out"},43);
+tl.fromTo("#qr",{opacity:0,y:40},{opacity:1,y:0,duration:.5,ease:"power4.out"},42.95);
 // 자막과 진행 막대
 [["#c1",4,7],["#c2",11,7],["#c3",18,5.2],["#c3b",23.2,3.6],["#c4",26.8,4.8],["#c4b",31.6,3],["#c5",34.6,4],["#c6",38.6,4]].forEach(([id,t,d])=>{
  tl.fromTo(id+" span",{opacity:0,filter:"blur(8px)"},{opacity:1,filter:"blur(0px)",duration:.18},t+.03);tl.to(id+" span",{opacity:0,duration:.12},t+d-.14)});
