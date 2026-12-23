@@ -19,7 +19,7 @@ h2{font-size:14px;font-weight:500;color:var(--ink2)}
 .up{color:var(--up)}.down{color:var(--down)}
 .desk{display:grid;grid-template-columns:372px minmax(0,1fr);grid-template-rows:auto minmax(500px,1fr) auto auto;min-height:100vh}
 .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:10px 20px;border-bottom:1px solid var(--rule)}
-#wx{font-size:14px;font-weight:500}#wx[hidden]{display:none}#wx span{color:var(--ink2);font-size:13px;font-weight:400;margin-left:10px}
+#wx{font-size:14px;font-weight:500}#wx[hidden]{display:none}#wx svg{display:inline-block;width:24px;height:24px;margin-right:7px;vertical-align:-6px}#wx span{color:var(--ink2);font-size:13px;font-weight:400;margin-left:10px}
 a.btn{color:inherit;text-decoration:none}
 #status{color:var(--ink2);font-size:13px;margin-left:auto}#status.bad{color:var(--now)}
 #board{border-right:1px solid var(--rule);display:grid;grid-auto-rows:1fr}
@@ -324,7 +324,7 @@ function compare(all,dates,open){
 
 async function poll(){
   const st=$('#status');
-  try{const r=await fetch('data/stocks.json?v=1798012221');if(!r.ok)throw Error('HTTP '+r.status);
+  try{const r=await fetch('data/stocks.json?v=1798014516');if(!r.ok)throw Error('HTTP '+r.status);
     const {stocks}=await r.json();stocks.forEach(row);paint();
     const ok=stocks.filter(s=>!s.error),bad=stocks.length-ok.length;st.className=bad?'bad':'';
     st.textContent="데모: 12월 17일~12월 23일 데이터, 12월 23일 정규장 마감 기준. 실시간 아님";
@@ -335,7 +335,7 @@ let videos=[],vid='market';
 async function openVideo(){
   const v=$('#video'),n=$('#vnote');closeNews();closeYt();$('#panel').hidden=false;$('#vopen').setAttribute('aria-expanded',true);$('#vclose').focus();
   try{
-    const r=await fetch('data/videos.json?v=1798012221');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
+    const r=await fetch('data/videos.json?v=1798014516');if(!r.ok)throw Error('HTTP '+r.status);videos=await r.json();showVideo();
   }catch(e){v.pause();v.hidden=true;n.textContent=`영상을 불러오지 못했습니다(${e.message}). 페이지를 새로고침해 보세요.`}}
 function showVideo(){
   const v=$('#video'),n=$('#vnote'),i=videos.find(x=>x.id===vid);
@@ -360,7 +360,7 @@ async function loadNews(){
   const link=(t,u,m)=>{const e=el('a','',t);e.href=u;e.target='_blank';e.rel='noopener noreferrer';if(m)e.append(el('small','',m));return e};
   const more=link(`네이버 증권에서 ${s.name} 최신 뉴스 보기`,'https://m.stock.naver.com/domestic/stock/'+c+'/news');
   try{
-    if(!savedNews){const r=await fetch('data/news.json?v=1798012221');if(!r.ok)throw Error();savedNews=await r.json()}
+    if(!savedNews){const r=await fetch('data/news.json?v=1798014516');if(!r.ok)throw Error();savedNews=await r.json()}
     if(c!==newsOf||$('#news').hidden)return;
     const d=savedNews.stocks[c],row=a=>link(a.title,a.url,`${a.press}  ${md(a.at)} ${a.at.slice(11)}`),t=savedNews.savedAt;
     L.replaceChildren(...d.named.map(row));if(d.other.length)L.append(el('h3','','제목에 종목명이 없는 기사'),...d.other.map(row));L.append(more);
@@ -446,12 +446,29 @@ $('#yclose').onclick=closeYt;
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeNews();closeYt()}});
 addEventListener('resize',()=>{hover=null;paint()});
 // 날씨: GitHub Actions(weather.yml)가 1시간마다 저장한 파일을 읽는다. 없거나 6시간이 지났으면 숨긴다
+const CLOUD='M6.5 17h11a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 7.3 9.1 4 4 0 0 0 6.5 17z';
+function wxIcon(kind,night){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
+  const sun='var(--now)',wet='var(--down)',line=(d,c)=>sv(s,'path',{d,fill:'none',stroke:c,'stroke-width':1.8,'stroke-linecap':'round'}),dot=(x,y)=>sv(s,'circle',{cx:x,cy:y,r:1.4,fill:'var(--ink)'});
+  const cloud=(y,c='#c3d0d0')=>sv(s,'path',{d:CLOUD,fill:c,transform:`translate(0 ${y})`});
+  // 해나 달을 (x,y)에 r 크기로 그린다
+  const sky=(x,y,r,turn=0)=>{if(night){sv(s,'path',{d:'M9 5.6A6.6 6.6 0 0 1-5.6-9 10.6 10.6 0 1 0 9 5.6z',fill:sun,transform:`translate(${x} ${y}) scale(${r/7}) rotate(${turn})`});return}
+    sv(s,'circle',{cx:x,cy:y,r,fill:sun});let d='';for(let i=0;i<8;i++){const a=i*Math.PI/4,p=k=>`${(x+Math.cos(a)*k).toFixed(2)} ${(y+Math.sin(a)*k).toFixed(2)}`;d+=`M${p(r+2)}L${p(r+3.6)}`}line(d,sun)};
+  const draw={sun:()=>sky(12,12,night?5.6:4.8),cloud:()=>cloud(1),
+    part:()=>{night?sky(14.5,8.5,4.2,180):sky(15.5,8,3.4); // 달은 두꺼운 쪽이 구름 밖으로 나오게 돌린다
+      sv(s,'path',{d:CLOUD,fill:'#c3d0d0',stroke:'var(--base)','stroke-width':1.6,'paint-order':'stroke',transform:'translate(-1.5 5) scale(.92)'})},
+    rain:()=>{cloud(-2.5);line('M8 17.5l-1 3.5M12.5 17.5l-1 3.5M17 17.5l-1 3.5',wet)},
+    snow:()=>{cloud(-2.5);dot(7.5,18);dot(12,20.8);dot(16.5,18)},
+    sleet:()=>{cloud(-2.5);line('M8 17.5l-1 3.5M17 17.5l-1 3.5',wet);dot(12,19.3)},
+    storm:()=>{cloud(-2.5);sv(s,'path',{d:'M13.2 11.5L8.6 17.6h3l-1 4.9 4.9-6.6h-3.1l1.6-4.4z',fill:sun,stroke:'var(--base)','stroke-width':1.4,'paint-order':'stroke'})},
+    fog:()=>{cloud(-2.5);line('M5 17.8h14M7.5 21.2h9','#93a9aa')}}[kind];
+  if(!draw)return null;draw();return s}
 async function weather(){
   const w=$('#wx');
   try{const r=await fetch('https://raw.githubusercontent.com/KangJinHoZzio/stock-lab/weather/weather.json');if(!r.ok)throw 0;const d=await r.json(),deg=n=>Math.round(n)+0+'°';
     if(!(Date.now()/1000-d.at<21600))throw 0;
     const at=new Date(d.at*1000).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-    w.replaceChildren(`${d.place} ${deg(d.temp)} ${d.text}`,el('span','more','체감 '+deg(d.feels)),el('span','more',`습도 ${d.humidity}%`),el('span','',at+' 기준'));w.hidden=false;
+    const i=wxIcon(d.icon,d.night);w.replaceChildren(...(i?[i]:[]),`${d.place} ${deg(d.temp)} ${d.text}`,el('span','more','체감 '+deg(d.feels)),el('span','more',`습도 ${d.humidity}%`),el('span','',at+' 기준'));w.hidden=false;
   }catch{w.hidden=true}
   setTimeout(weather,1800000)}
 weather();

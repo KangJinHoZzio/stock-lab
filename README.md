@@ -29,7 +29,7 @@ python stock_server.py
 
 ## 날씨
 
-화면 위쪽에 서울 서초동의 현재 날씨가 나옵니다. GitHub Actions(`.github/workflows/weather.yml`)가 1시간마다 `weather.py`로 OpenWeather에서 받아 `weather` 브랜치에 저장하고, 화면은 그 파일만 읽습니다. API 키는 저장소의 Actions secrets에 `OPENWEATHER_API_KEY`로 넣으며 코드에는 적지 않습니다. 시세 데모와 달리 날씨는 계속 바뀝니다.
+화면 위쪽에 서울 서초동의 현재 날씨가 아이콘과 함께 나옵니다. GitHub Actions(`.github/workflows/weather.yml`)가 1시간마다 `weather.py`로 OpenWeather에서 받아 `weather` 브랜치에 저장하고, 화면은 그 파일만 읽습니다. API 키는 저장소의 Actions secrets에 `OPENWEATHER_API_KEY`로 넣으며 코드에는 적지 않습니다. 시세 데모와 달리 날씨는 계속 바뀝니다.
 
 ## 기업 공식 YouTube 영상
 

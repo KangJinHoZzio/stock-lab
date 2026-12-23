@@ -30,6 +30,15 @@ def name(code):
     return {2: "천둥번개", 3: "이슬비", 5: "강한 비", 6: "눈", 7: "먼지"}.get(code // 100, "")
 
 
+def icon(code):
+    """화면(index.html)이 그릴 아이콘 이름."""
+    if code == 511 or 611 <= code <= 616:
+        return "sleet"
+    if code >= 800:
+        return "sun" if code == 800 else "part" if code <= 802 else "cloud"
+    return {2: "storm", 3: "rain", 5: "rain", 6: "snow", 7: "fog"}.get(code // 100, "")
+
+
 def main():
     key = os.environ.get("OPENWEATHER_API_KEY", "").strip()
     if not key:
@@ -42,9 +51,10 @@ def main():
         sys.exit(f"OpenWeather 오류 HTTP {e.code}" + (": 키가 틀렸거나 아직 활성화되지 않았습니다." if e.code == 401 else ""))
     except OSError:
         sys.exit("OpenWeather 에 연결하지 못했습니다.")
-    m = d["main"]
+    m, w = d["main"], d["weather"][0]
     out = {"place": "서초동", "at": d["dt"], "temp": m["temp"], "feels": m["feels_like"],
-           "humidity": m["humidity"], "text": name(d["weather"][0]["id"])}
+           "humidity": m["humidity"], "text": name(w["id"]),
+           "icon": icon(w["id"]), "night": w.get("icon", "").endswith("n")}
     Path("weather.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(out)
 
