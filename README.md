@@ -2,6 +2,14 @@
 
 삼성전자, SK하이닉스, NAVER, KT&G, SK스퀘어, SK텔레콤의 시세 화면과 시황 영상 두 편을 만드는 개인 학습용 프로젝트입니다.
 
+## 접속 주소
+
+**https://kangjinhozzio.github.io/stock-lab/**
+
+휴대폰 카메라로 아래 QR 코드를 비추면 바로 열립니다.
+
+<a href="https://kangjinhozzio.github.io/stock-lab/"><img src="docs/qr.png" width="200" alt="시세 화면 접속 QR 코드"></a>
+
 공개된 데모(`docs/`)는 2026년 12월 17일부터 23일까지 5거래일의 시세를 파일로 저장한 것이며 **실시간이 아닙니다**. 실시간 화면은 아래처럼 PC에서 실행합니다. 데모의 `관련 기사`는 만들 때 한 번 저장한 제목, 언론사, 시각, 원문 링크이며(출처: 네이버 뉴스, 각 언론사) YouTube 검색은 없습니다.
 
 ## 실시간 화면
